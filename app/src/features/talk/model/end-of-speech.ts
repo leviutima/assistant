@@ -1,3 +1,4 @@
+const NO_SOUND_DB = -100;
 const QUIETEST_DB = -60;
 const VOICE_DB = -42;
 const ABOVE_NOISE_DB = 10;
@@ -17,11 +18,13 @@ export class EndOfSpeech {
 
   hear(decibels: number, at: number): Hearing {
     const db = Math.max(QUIETEST_DB, decibels);
-    this.recent.push({ at, db });
-    while (at - this.recent[0]!.at > NOISE_WINDOW_MS) {
+    if (decibels > NO_SOUND_DB) {
+      this.recent.push({ at, db });
+    }
+    while (this.recent[0] && at - this.recent[0].at > NOISE_WINDOW_MS) {
       this.recent.shift();
     }
-    const noise = Math.min(...this.recent.map((sample) => sample.db));
+    const noise = Math.min(...this.recent.map((sample) => sample.db), db);
     if (db > Math.max(VOICE_DB, noise + ABOVE_NOISE_DB)) {
       this.spoken += at - this.last;
       this.lastVoice = at;

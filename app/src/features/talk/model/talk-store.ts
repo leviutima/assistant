@@ -8,7 +8,7 @@ export type TalkProblem = 'denied' | 'blocked' | 'nothing' | 'offline' | 'off';
 export interface TalkDevice {
   allow(): Promise<Permission>;
   record(onLevel: (decibels: number, at: number) => void): Promise<void>;
-  finish(): Promise<Uint8Array>;
+  finish(): Promise<Uint8Array | null>;
   discard(): Promise<void>;
   play(wav: Uint8Array, onTime: (seconds: number) => void): Promise<void>;
   silence(): void;
@@ -30,6 +30,7 @@ export class TalkStore {
   private state = IDLE;
   private level = -1;
   private turn = 0;
+  private asking = false;
   private readonly listeners = new Set<() => void>();
   private readonly levelListeners = new Set<() => void>();
 
@@ -95,6 +96,12 @@ export class TalkStore {
     }
   }
 
+  async leave(): Promise<void> {
+    if (!this.asking) {
+      await this.cancel();
+    }
+  }
+
   dismiss(): void {
     if (this.state.problem !== null) {
       this.publish(IDLE);
@@ -107,7 +114,10 @@ export class TalkStore {
     }
     const turn = this.start('listening');
     try {
-      const permission = await this.device.allow();
+      this.asking = true;
+      const permission = await this.device
+        .allow()
+        .finally(() => (this.asking = false));
       if (turn !== this.turn) {
         return;
       }
@@ -143,7 +153,12 @@ export class TalkStore {
     }
     this.publish({ step: 'understanding', problem: null });
     try {
-      const text = await this.server.hear(await this.device.finish());
+      const audio = await this.device.finish();
+      if (audio === null) {
+        this.end(turn, 'nothing');
+        return;
+      }
+      const text = await this.server.hear(audio);
       if (turn === this.turn) {
         this.end(turn, null);
         this.say(text);

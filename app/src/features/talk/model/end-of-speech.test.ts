@@ -33,6 +33,13 @@ describe('EndOfSpeech', () => {
     });
   });
 
+  it('does not take the start of the microphone for silence', () => {
+    expect(listen([-160, 200], [-30, 400], [-8, 1500], [-30, 3000])).toEqual({
+      heard: 'done',
+      at: 3400,
+    });
+  });
+
   it('gives up when nobody speaks', () => {
     expect(listen([-55, 9000])).toEqual({ heard: 'nothing', at: 6000 });
     expect(listen([-30, 9000])).toEqual({ heard: 'nothing', at: 6000 });

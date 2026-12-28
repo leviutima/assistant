@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { conversation } from '@/entities/conversation';
-import { ApiError, assistant } from '@/shared/api';
+import { ApiError, assistant, UnreachableError } from '@/shared/api';
 import { TalkStore, type TalkProblem } from '../model/talk-store';
 import { microphone } from './microphone';
 
@@ -10,11 +10,11 @@ const MUTED_KEY = 'muted';
 const heardSchema = z.object({ text: z.string().min(1) });
 
 const problemOf = (error: unknown): TalkProblem =>
-  error instanceof ApiError
-    ? error.code === 'nothing_heard'
+  error instanceof UnreachableError
+    ? 'offline'
+    : error instanceof ApiError && error.code === 'nothing_heard'
       ? 'nothing'
-      : 'off'
-    : 'offline';
+      : 'off';
 
 export const talk = new TalkStore(
   microphone,

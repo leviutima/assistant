@@ -1,5 +1,6 @@
 import {
   AudioModule,
+  RecordingPresets,
   createAudioPlayer,
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
@@ -15,7 +16,8 @@ const LEVEL_EVERY_MS = 80;
 const SILENT_DB = -160;
 const LOADING_MS = 5000;
 
-const RECORDING: Partial<RecordingOptions> & { isMeteringEnabled: boolean } = {
+const RECORDING: RecordingOptions = {
+  ...RecordingPresets.HIGH_QUALITY!,
   isMeteringEnabled: true,
   extension: '.m4a',
   sampleRate: 16_000,
@@ -48,9 +50,11 @@ export const microphone: TalkDevice = {
       shouldPlayInBackground: false,
       interruptionMode: 'doNotMix',
     });
-    const current = new AudioModule.AudioRecorder(RECORDING);
+    const current = new AudioModule.AudioRecorder({
+      extension: RECORDING.extension,
+    });
     recorder = current;
-    await current.prepareToRecordAsync();
+    await current.prepareToRecordAsync(RECORDING);
     current.record();
     const startedAt = Date.now();
     timer = setInterval(
@@ -64,8 +68,8 @@ export const microphone: TalkDevice = {
   },
   finish: async () => {
     const file = await stopRecording();
-    if (!file) {
-      throw new Error('Nothing was recorded');
+    if (!file?.exists) {
+      return null;
     }
     try {
       return await file.bytes();
@@ -74,7 +78,10 @@ export const microphone: TalkDevice = {
     }
   },
   discard: async () => {
-    (await stopRecording())?.delete();
+    const file = await stopRecording();
+    if (file?.exists) {
+      file.delete();
+    }
   },
   play: async (wav, onTime) => {
     await setAudioModeAsync({

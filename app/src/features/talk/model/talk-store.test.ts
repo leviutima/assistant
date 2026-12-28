@@ -25,11 +25,11 @@ function talk(
   let hear: (decibels: number, at: number) => void = () => undefined;
   const playing = deferred<void>();
   const device = {
-    allow: vi.fn(async () => permission),
+    allow: vi.fn<TalkDevice['allow']>(async () => permission),
     record: vi.fn<TalkDevice['record']>(async (onLevel) => {
       hear = onLevel;
     }),
-    finish: vi.fn(async () => new Uint8Array([1])),
+    finish: vi.fn<TalkDevice['finish']>(async () => new Uint8Array([1])),
     discard: vi.fn(async () => undefined),
     play: vi.fn<TalkDevice['play']>(() => playing.promise),
     silence: vi.fn(() => playing.resolve()),
@@ -120,6 +120,29 @@ describe('TalkStore', () => {
     await store.tap();
     await store.cancel();
     expect(device.discard).toHaveBeenCalledOnce();
+    expect(say).not.toHaveBeenCalled();
+  });
+
+  it('keeps listening after the system asks for the permission', async () => {
+    const { store, device } = talk();
+    const answer = deferred<Permission>();
+    device.allow.mockReturnValue(answer.promise);
+    const tapping = store.tap();
+    await store.leave();
+    answer.resolve('granted');
+    await tapping;
+    expect(store.snapshot().step).toBe('listening');
+    await store.leave();
+    expect(store.snapshot().step).toBe('idle');
+    expect(device.discard).toHaveBeenCalledOnce();
+  });
+
+  it('hears nothing when the second tap comes too soon', async () => {
+    const { store, device, say } = talk();
+    device.finish.mockResolvedValue(null);
+    await store.tap();
+    await store.tap();
+    expect(store.snapshot()).toEqual({ step: 'idle', problem: 'nothing' });
     expect(say).not.toHaveBeenCalled();
   });
 

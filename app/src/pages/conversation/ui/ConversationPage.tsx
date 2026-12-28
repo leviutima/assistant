@@ -77,7 +77,7 @@ export function ConversationPage() {
         setOpenedAt(Date.now());
         void conversation.load();
       } else if (state === 'background') {
-        void talk.cancel();
+        void talk.leave();
       }
     });
     return () => subscription.remove();
@@ -98,6 +98,7 @@ export function ConversationPage() {
   useEffect(() => {
     if (sending !== null) {
       void talk.cancel();
+      talk.dismiss();
     }
   }, [sending]);
   const spokenTurn = useRef(heard);
