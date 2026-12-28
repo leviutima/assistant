@@ -22,7 +22,7 @@ finish() {
   if [ -n "$plain" ]; then rm -f "$plain" "$plain.age"; fi
   today=$(date +%F)
   if [ "$code" != 0 ] && [ "$(cat "$DIR/.alerted" 2>/dev/null || true)" != "$today" ]; then
-    ./notify.sh "Backup do Assistente falhou" "Veja no notebook: journalctl -u assistant-backup" 4 && echo "$today" > "$DIR/.alerted"
+    ./notify.sh "Backup do Argos falhou" "Veja no notebook: journalctl -u assistant-backup" 4 && echo "$today" > "$DIR/.alerted"
   fi
   exit "$code"
 }
