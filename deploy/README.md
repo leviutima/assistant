@@ -27,6 +27,22 @@ The new copy updates the database when it starts, while the old one is still ser
 6. Copy `systemd/` to `/etc/systemd/system`, replace `DEPLOY_USER` with the user that runs Docker and enable `assistant-deploy.timer`, `assistant-watch.timer` and `assistant-backup.timer`.
 7. Set the address and the secret of each client in the `.env` of Life Hub and of Gatehouse, and start them again.
 
+## Conversation
+
+The core asks the services to do things with its own client. Without these settings it only talks about itself.
+
+1. In the realm `life-hub`, create the confidential client `assistant-core`, with only the client credentials grant, and the public client `assistant-app` for the app.
+2. Let the network of the assistant reach Life Hub:
+
+   ```sh
+   ufw allow from 172.30.92.0/24 to any port 8444 proto tcp
+   ```
+
+3. Fill `ASSISTANT_SERVICE_ADDRESSES`, `ASSISTANT_CLIENT_ISSUER` and `ASSISTANT_CLIENT_SECRET` in `.env`.
+4. Copy the speech file to the server, let the container read it and set `ASSISTANT_SPEECH` to its path. `assistant speech <file>` checks it.
+
+Update the assistant before Life Hub: an older core refuses a registration with skills.
+
 ## Backup
 
 `backup.sh` runs as root every hour and keeps one encrypted copy per day in `/var/backups/assistant`, the last 30. When `ASSISTANT_BACKUP_TO` is set it also sends each copy to that computer through Taildrop, waiting for it to be on.
