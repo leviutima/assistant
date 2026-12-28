@@ -1,0 +1,63 @@
+name: assistant-production
+
+x-core: &core
+  image: ${ASSISTANT_IMAGES:-ghcr.io/leviutima}/assistant-core:${TAG:?set TAG}
+  environment:
+    PORT: 9200
+    ASSISTANT_DATABASE_URL: postgresql://assistant:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/assistant
+    ASSISTANT_OWNERS: ${ASSISTANT_OWNERS:?set ASSISTANT_OWNERS in .env}
+    ASSISTANT_SERVICES: ${ASSISTANT_SERVICES:?set ASSISTANT_SERVICES in .env}
+    ASSISTANT_SHUTDOWN_DRAIN_SECONDS: 5
+  extra_hosts:
+    - "${GATEHOUSE_HOST:?set GATEHOUSE_HOST in .env}:host-gateway"
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "/assistant", "health"]
+    interval: 5s
+    timeout: 3s
+    retries: 6
+    start_period: 20s
+    start_interval: 1s
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 128m
+  stop_grace_period: 30s
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: assistant
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U assistant -d assistant"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  core-blue:
+    <<: *core
+    ports: ["127.0.0.1:9201:9200"]
+
+  core-green:
+    <<: *core
+    ports: ["127.0.0.1:9202:9200"]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${ASSISTANT_SUBNET:-172.30.92.0/24}
+
+volumes:
+  pgdata:
