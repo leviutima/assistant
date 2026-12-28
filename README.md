@@ -1,4 +1,4 @@
-# Assistente
+# Argos
 
 Assistente pessoal que acompanha os serviços da casa, aprende com eles e conversa em português, sem modelo de linguagem. O desenho está em [docs/specs](docs/specs/2026-12-28-assistant-design.md).
 
@@ -41,4 +41,4 @@ npm install
 npm run android
 ```
 
-O login usa o client público `assistant-app` do Gatehouse, com o endereço de retorno `assistente://callback`.
+O login usa o client público `assistant-app` do Gatehouse, com o endereço de retorno `argos://callback`.

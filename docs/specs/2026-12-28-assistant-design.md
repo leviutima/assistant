@@ -1,6 +1,6 @@
-# Assistente: desenho
+# Argos: desenho
 
-O nome é provisório.
+O nome é Argos. Os identificadores técnicos (repositório, clients e pastas) continuam como `assistant`.
 
 ## Objetivo
 
