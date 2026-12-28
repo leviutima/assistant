@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   KeyboardAvoidingView,
@@ -8,9 +8,15 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { conversation, useConversation } from '@/entities/conversation';
+import {
+  conversation,
+  noticeOf,
+  useConversation,
+} from '@/entities/conversation';
 import { AnswerActions } from '@/features/answer';
+import { UpdateNotice } from '@/features/app-update';
 import { AskBar } from '@/features/ask';
+import { isMuted, MicButton, talk, TalkAlert, useTalk } from '@/features/talk';
 import {
   Alert,
   Button,
@@ -21,8 +27,9 @@ import {
   toneOf,
   useTheme,
 } from '@/shared/ui';
-import { Sphere, type SphereMode } from '../../../../modules/sphere';
+import type { SphereMode } from '../../../../modules/sphere';
 import { ItemList } from './ItemList';
+import { LiveSphere } from './LiveSphere';
 import { useSpoken } from './use-spoken';
 
 const STATES: Record<SphereMode, string> = {
@@ -39,13 +46,28 @@ const SUGGESTIONS = [
   'O que você sabe fazer?',
 ];
 
+const ABOUT_THE_NOTICE = [
+  'Por que você me avisou?',
+  'Isso é normal',
+  'Está tudo no ar?',
+];
+
 const FRESH_MS = 10 * 60_000;
+
+const clockOf = (at: string) => {
+  const date = new Date(at);
+  return [date.getHours(), date.getMinutes()]
+    .map((value) => String(value).padStart(2, '0'))
+    .join(':');
+};
 
 export function ConversationPage() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { loaded, turn, pending, sending, failure, heard } = useConversation();
+  const { loaded, messages, turn, pending, sending, failure, heard, aloud } =
+    useConversation();
+  const { step, problem } = useTalk();
   const [openedAt, setOpenedAt] = useState(Date.now);
 
   useEffect(() => {
@@ -54,10 +76,14 @@ export function ConversationPage() {
       if (state === 'active') {
         setOpenedAt(Date.now());
         void conversation.load();
+      } else if (state === 'background') {
+        void talk.leave();
       }
     });
     return () => subscription.remove();
   }, []);
+
+  useFocusEffect(useCallback(() => () => void talk.cancel(), []));
 
   const { said, answers } = turn;
   const latest = answers.at(-1);
@@ -69,16 +95,36 @@ export function ConversationPage() {
     Date.parse(latest.at) > openedAt - FRESH_MS;
   const reply = fresh ? answers.map(({ text }) => text).join(' ') : '';
   const { spoken, speaking } = useSpoken(reply, heard);
-  const thinking = sending !== null;
+  useEffect(() => {
+    if (sending !== null) {
+      void talk.cancel();
+      talk.dismiss();
+    }
+  }, [sending]);
+  const spokenTurn = useRef(heard);
+  useEffect(() => {
+    if (spokenTurn.current !== heard) {
+      spokenTurn.current = heard;
+      if (aloud && !isMuted()) {
+        void talk.speak(reply);
+      }
+    }
+  }, [aloud, heard, reply]);
+
+  const thinking = sending !== null || step === 'understanding';
   const quiet = !fresh && attempted === null;
-  const mode: SphereMode = thinking
-    ? 'think'
-    : speaking
-      ? 'speak'
-      : fresh && pending !== null
-        ? 'wait'
-        : 'idle';
-  const tone = toneOf(fresh ? latest.card.service : undefined);
+  const notice = quiet && loaded ? noticeOf(messages, openedAt) : null;
+  const mode: SphereMode =
+    step === 'listening'
+      ? 'listen'
+      : thinking
+        ? 'think'
+        : speaking || step === 'speaking'
+          ? 'speak'
+          : fresh && pending !== null
+            ? 'wait'
+            : 'idle';
+  const tone = toneOf(fresh ? latest.card.service : notice?.card.service);
 
   return (
     <KeyboardAvoidingView
@@ -104,12 +150,7 @@ export function ConversationPage() {
           onPress={() => router.push('/settings')}
         />
       </View>
-      <Sphere
-        mode={mode}
-        ink={theme.foreground}
-        tone={tone}
-        style={styles.sphere}
-      />
+      <LiveSphere mode={mode} tone={tone} style={styles.sphere} />
       <ScrollView
         key={thinking ? 'thinking' : (latest?.id ?? 'empty')}
         keyboardShouldPersistTaps="handled"
@@ -122,9 +163,16 @@ export function ConversationPage() {
           </Text>
         )}
         {quiet && loaded && (
-          <Text style={[styles.reply, styles.center]}>
-            O que vamos resolver?
-          </Text>
+          <>
+            {notice && (
+              <Text tone="mutedForeground" style={styles.center}>
+                {`Aviso das ${clockOf(notice.at)}`}
+              </Text>
+            )}
+            <Text style={[styles.reply, styles.center]}>
+              {notice?.text ?? 'O que vamos resolver?'}
+            </Text>
+          </>
         )}
         {fresh && (
           <>
@@ -142,6 +190,7 @@ export function ConversationPage() {
         )}
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
+        {!failure && <TalkAlert />}
         {failure && (
           <>
             <Alert
@@ -165,9 +214,10 @@ export function ConversationPage() {
           </>
         )}
         {fresh && !speaking && !failure && <AnswerActions message={latest} />}
-        {quiet && loaded && !failure && (
+        {quiet && <UpdateNotice />}
+        {quiet && loaded && !failure && !problem && step === 'idle' && (
           <View style={styles.suggestions}>
-            {SUGGESTIONS.map((text) => (
+            {(notice ? ABOUT_THE_NOTICE : SUGGESTIONS).map((text) => (
               <Button
                 key={text}
                 variant="secondary"
@@ -178,7 +228,7 @@ export function ConversationPage() {
             ))}
           </View>
         )}
-        <AskBar />
+        <AskBar whenEmpty={<MicButton />} />
       </View>
     </KeyboardAvoidingView>
   );

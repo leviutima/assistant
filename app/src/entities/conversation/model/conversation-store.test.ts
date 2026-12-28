@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, UnreachableError } from '@/shared/api/http';
 import { ConversationStore, type ConversationApi } from './conversation-store';
-import { replySchema, type Message, type Reply } from './message';
+import { noticeOf, replySchema, type Message, type Reply } from './message';
 
 const message = (
   position: number,
@@ -12,7 +12,7 @@ const message = (
   at: '2026-12-28T12:00:00Z',
   author,
   text: `texto ${position}`,
-  card: { items: [] },
+  card: { items: [], notice: false },
 });
 
 const reply = (messages: Message[], pending: string | null = null): Reply => ({
@@ -166,5 +166,24 @@ describe('replySchema', () => {
       question: { options: [] },
       items: [{ title: 'a', detail: '', done: false }],
     });
+  });
+});
+
+describe('noticeOf', () => {
+  const at = Date.parse('2026-12-28T18:00:00Z');
+  const said = (notice: boolean) => ({
+    id: 'n',
+    position: 9,
+    at: '2026-12-28T17:00:00Z',
+    author: 'assistant' as const,
+    text: 'O servidor está fora da tomada.',
+    card: { items: [], notice },
+  });
+
+  it('shows a recent notice until something else is said', () => {
+    expect(noticeOf([said(false), said(true)], at)?.id).toBe('n');
+    expect(noticeOf([said(true), said(false)], at)).toBeNull();
+    expect(noticeOf([said(true)], at + 24 * 60 * 60_000)).toBeNull();
+    expect(noticeOf([], at)).toBeNull();
   });
 });

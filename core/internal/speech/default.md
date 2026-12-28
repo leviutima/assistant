@@ -35,6 +35,12 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - koe: coé
 - td: tudo
 
+## Pronúncias
+
+- backup: becápi
+- gatehouse: guêit ráus
+- life hub: láife râb
+
 ## Entender
 
 ### saudacao
@@ -136,6 +142,8 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - quem entrou na minha conta
 - alguém entrou na minha conta
 - alguém tentou entrar na minha conta
+- teve alguma tentativa de entrar na minha conta
+- tentaram entrar na minha conta
 
 ### avisar_quando
 - me avisa quando {condicao}
@@ -172,7 +180,45 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - o que você consegue fazer
 - o que dá para fazer aqui
 
+### temperatura_servidor
+- o servidor está quente
+- qual a temperatura do servidor
+- o servidor está esquentando
+- quantos graus está o servidor
+
+### bateria_servidor
+- como está a bateria do servidor
+- quanto tem de bateria no servidor
+- o servidor está na tomada
+- o servidor está carregando
+
+### despedida
+- até amanhã
+- até mais
+- até logo
+- tchau
+- falou
+
+### ainda_nao_sei
+- reinicia o {aplicacao}
+- reinicia o {aplicacao} para mim
+- dá um restart no {aplicacao}
+- apaga a tarefa {titulo}
+- exclui a tarefa {titulo}
+- tem alguma tarefa atrasada
+- quais tarefas estão atrasadas
+- quantas tarefas eu fiz essa semana
+- mostra as tarefas da semana
+- quais são as tarefas da semana
+- quando o servidor foi ligado
+- desde quando o servidor está ligado
+
+### resumo_do_dia
+- o que eu tenho para fazer {dia}
+- o que tenho para fazer {dia}
+
 ### estado_servidor
+- como está o disco do servidor
 - está tudo certo com o servidor
 - tudo bem com o servidor
 
@@ -247,6 +293,25 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 
 ### nao_entendi_de_novo
 - Ainda não consegui entender. Isto é o que eu sei fazer.
+
+### ainda_nao_sei
+- Isso eu ainda não sei fazer.
+
+### despedida
+- Até mais!
+- Até!
+
+### temperatura_do_servidor
+- O servidor está com {valor}.
+
+### bateria_na_tomada
+- A bateria do servidor está em {valor}, e ele está na tomada.
+
+### bateria_fora_da_tomada
+- A bateria do servidor está em {valor}, e ele está fora da tomada.
+
+### sem_medida
+- O servidor não me mandou essa medida nos últimos minutos.
 
 ### o_que_sei_fazer
 - Isto é o que eu sei fazer.

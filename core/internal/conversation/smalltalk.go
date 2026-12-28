@@ -34,6 +34,7 @@ var builtin = map[string]bool{
 	"o_que_aprendeu": true, "esquecer": true, "ajuda": true, "quem_e_voce": true,
 	"o_que_sabe_de_mim": true,
 	"o_que_avisa":       true, "avisos_recentes": true, requestNormal: true,
+	"temperatura_servidor": true, "bateria_servidor": true, "despedida": true, "ainda_nao_sei": true,
 }
 
 var builtinTitles = map[string]string{
@@ -41,6 +42,7 @@ var builtinTitles = map[string]string{
 	"o_que_aprendeu": "Ver o que aprendi", "esquecer": "Esquecer a última frase", "ajuda": "Ver o que sei fazer",
 	"o_que_sabe_de_mim": "Contar o que sei de você",
 	"o_que_avisa":       "Contar o que eu aviso", "avisos_recentes": "Ver os últimos avisos", requestNormal: "Tratar o último aviso como normal",
+	"temperatura_servidor": "Ver a temperatura do servidor", "bateria_servidor": "Ver a bateria do servidor",
 	"onde_paramos": "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
 }
 
@@ -48,6 +50,7 @@ func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 	simple := map[string]string{
 		requestApprove: "nada_pendente", requestRefuse: "recusa_aceita", requestStop: "recusa_aceita", requestChoose: "nada_pendente",
 		"saudacao": "saudacao", "elogio": "elogio_recebido", "nao_gostei": "reclamacao", "nao_entendi": "explicar_situacao",
+		"despedida": "despedida", "ainda_nao_sei": "ainda_nao_sei",
 	}
 	if situation, found := simple[match.Request]; found {
 		return t.say(ctx, situation, nil, Card{})
@@ -71,6 +74,8 @@ func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 		return t.recentNotices(ctx)
 	case requestNormal:
 		return t.acceptNotice(ctx)
+	case "temperatura_servidor", "bateria_servidor":
+		return t.serverMeasure(ctx, match.Request)
 	case "o_que_sabe_de_mim":
 		return t.aboutTheOwner(ctx)
 	case "quem_e_voce":

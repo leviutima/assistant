@@ -18,6 +18,7 @@ import (
 
 	"assistant/internal/actions"
 	"assistant/internal/conversation"
+	"assistant/internal/delivery"
 	"assistant/internal/httpapi"
 	"assistant/internal/identity"
 	"assistant/internal/identity/identitytest"
@@ -25,6 +26,7 @@ import (
 	"assistant/internal/postgres"
 	"assistant/internal/postgres/postgrestest"
 	"assistant/internal/speech"
+	"assistant/internal/voice"
 )
 
 const registration = `{"title":"Servidor",
@@ -38,6 +40,7 @@ type world struct {
 	pool    *pgxpool.Pool
 	history *postgres.History
 	now     time.Time
+	parts   httpapi.Parts
 }
 
 func newWorld(t *testing.T) *world {
@@ -51,14 +54,19 @@ func newWorld(t *testing.T) *world {
 		},
 	}
 	verifier := identity.NewVerifier(access.Issuers(), http.DefaultClient, time.Now)
-	voice, err := speech.NewVoice(speech.Guide{})
+	wording, err := speech.NewVoice(speech.Guide{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	clock, logger := func() time.Time { return w.now }, slog.New(slog.NewTextHandler(io.Discard, nil))
 	unreachable := actions.NewClient(nil, actions.Credentials{}, http.DefaultClient, clock)
-	engine := conversation.NewEngine(postgres.NewConversation(w.pool), unreachable, notices.New(postgres.NewNotices(w.pool), nil, time.UTC, clock, logger), voice, time.UTC, clock, logger)
-	w.api = httpapi.New(access, verifier, w.history, engine, clock, logger)
+	engine := conversation.NewEngine(postgres.NewConversation(w.pool), unreachable, notices.New(postgres.NewNotices(w.pool), nil, time.UTC, clock, logger), wording, time.UTC, clock, logger)
+	w.parts = httpapi.Parts{
+		Access: access, Verifier: verifier, History: w.history, Conversation: engine, Now: clock, Logger: logger,
+		Delivery: httpapi.Delivery{Releases: delivery.NewReleases("")},
+		Listener: voice.NewListener("", http.DefaultClient), Speaker: voice.NewSpeaker("", http.DefaultClient, nil),
+	}
+	w.api = httpapi.New(w.parts)
 	return w
 }
 

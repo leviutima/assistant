@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { conversation, useConversation } from '@/entities/conversation';
 import { IconButton, Input, SendIcon } from '@/shared/ui';
 
 const LONGEST_TEXT = 500;
 
-export function AskBar() {
+export function AskBar({ whenEmpty }: { whenEmpty: ReactNode }) {
   const { sending } = useConversation();
   const [text, setText] = useState('');
   const canSend = (written: string) =>
@@ -29,13 +29,17 @@ export function AskBar() {
         onSubmitEditing={({ nativeEvent }) => send(nativeEvent.text)}
         style={styles.input}
       />
-      <IconButton
-        icon={SendIcon}
-        label="Enviar"
-        filled
-        disabled={!canSend(text)}
-        onPress={() => send(text)}
-      />
+      {text.trim() === '' ? (
+        whenEmpty
+      ) : (
+        <IconButton
+          icon={SendIcon}
+          label="Enviar"
+          filled
+          disabled={!canSend(text)}
+          onPress={() => send(text)}
+        />
+      )}
     </View>
   );
 }

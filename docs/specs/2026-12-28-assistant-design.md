@@ -181,16 +181,30 @@ Sempre dá para escrever em vez de falar, e tudo o que é falado também aparece
 
 **Ouvir.** O dono toca no microfone e fala. O áudio vai ao servidor, vira texto e é apagado em seguida. Não há escuta contínua nem palavra de ativação na primeira versão.
 
-**Falar.** O assistente tem voz própria, gerada no servidor pelo Piper com uma voz brasileira pronta. O volume do áudio move a esfera. A fala pode ser desligada e para quando o dono toca no microfone.
+A gravação termina sozinha após uma pausa, ou com um segundo toque. O limite é de 20 segundos.
+
+**Falar.** O assistente tem voz própria, gerada no servidor pelo Piper com a voz brasileira Faber. O volume do áudio move a esfera. Ele responde em voz alta quando o pedido foi falado, e só por escrito quando foi digitado. A fala pode ser desligada e para quando o dono toca no microfone.
+
+**Confirmar.** Uma ação com risco continua pedindo um toque na tela. Um "sim" falado não confirma.
 
 **Voz exclusiva.** Em uma etapa posterior, uma voz só dele pode ser treinada com gravações de alguém que autorize esse uso.
 
-Antes de construir esta parte, medir no servidor:
+Metas, medidas no servidor antes de construir:
 
 - tempo para transcrever uma frase de 5 segundos (meta: até 2 segundos);
 - tempo para gerar uma resposta de 15 palavras (meta: até 1 segundo);
 - memória usada pelos dois programas, sem prejudicar o que já roda;
 - acerto em 50 frases reais de pedidos, com os modelos `base` e `small`.
+
+Resultado, com 49 frases gravadas:
+
+| Programa | Tempo | Memória | Pedidos certos |
+|---|---|---|---|
+| Whisper `small` | 1,8 a 2,2 s | 350 MB | 47, e pergunta em 2 |
+| Whisper `base` | 0,6 a 0,7 s | 174 MB | 36, pergunta em 12 e erra 1 |
+| Piper, voz Faber | 0,8 s para 16 palavras | 240 MB | |
+
+Escolhido o `small`: a espera a mais é pequena e ele não trocou nenhum pedido.
 
 A licença do programa e a de cada voz são conferidas antes da escolha. Se o servidor não atingir as metas, o app usa a voz e o reconhecimento do próprio aparelho somente se funcionarem sem internet. Se nem isso servir, a conversa começa por texto.
 
@@ -226,6 +240,10 @@ Cada etapa vai para produção e serve sozinha.
 7. **Life Hub na web**, com o painel ao lado. Tem um desenho próprio.
 
 O microfone dentro do Life Hub do celular exige instalar um APK novo uma vez.
+
+## Atualização do app
+
+O código do app vai dentro da imagem do `core`, que o entrega assinado. O celular só aceita o que foi assinado pela chave do dono, guardada fora do repositório. Quando a parte nativa muda, o próprio app oferece o APK novo e o Android pede a confirmação. O `native.json` registra a parte nativa de cada versão, e a verificação do repositório falha se ela mudar sem subir a versão.
 
 ## Testes
 

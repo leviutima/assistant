@@ -1,5 +1,11 @@
 import type { z } from 'zod';
-import { errorOf, send, type Fetch, type HttpAnswer } from './http';
+import {
+  errorOf,
+  send,
+  sendForBytes,
+  type Fetch,
+  type HttpAnswer,
+} from './http';
 
 export interface TokenSource {
   accessToken(): Promise<string>;
@@ -9,10 +15,13 @@ export interface TokenSource {
 export interface AssistantOptions {
   url: string;
   fetch: Fetch;
+  fetchBytes: Fetch;
   tokens: TokenSource;
 }
 
 type Method = 'GET' | 'POST' | 'DELETE';
+
+type Attempt<T extends HttpAnswer> = (token: string) => Promise<T>;
 
 const PATIENCE_MS = 45_000;
 
@@ -35,22 +44,63 @@ export class Assistant {
     await this.request('DELETE', path);
   }
 
-  private async request(
+  async upload<T>(
+    path: string,
+    content: Uint8Array,
+    type: string,
+    schema: z.ZodType<T>,
+  ): Promise<T> {
+    const answer = await this.authorized((token) =>
+      send(
+        this.options.fetchBytes,
+        `${this.url}${path}`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+          body: content as BodyInit,
+        },
+        PATIENCE_MS,
+      ),
+    );
+    return schema.parse(answer.body);
+  }
+
+  async download(path: string, body: unknown): Promise<Uint8Array> {
+    const answer = await this.authorized((token) =>
+      sendForBytes(
+        this.options.fetchBytes,
+        `${this.url}${path}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        },
+        PATIENCE_MS,
+      ),
+    );
+    return answer.bytes;
+  }
+
+  private request(
     method: Method,
     path: string,
     body?: unknown,
   ): Promise<HttpAnswer> {
+    return this.authorized((token) => this.attempt(method, path, token, body));
+  }
+
+  private async authorized<T extends HttpAnswer>(
+    attempt: Attempt<T>,
+  ): Promise<T> {
     const { tokens } = this.options;
     const token = await tokens.accessToken();
-    let answer = await this.attempt(method, path, token, body);
+    let answer = await attempt(token);
     if (answer.status === 401) {
       tokens.discard(token);
-      answer = await this.attempt(
-        method,
-        path,
-        await tokens.accessToken(),
-        body,
-      );
+      answer = await attempt(await tokens.accessToken());
     }
     if (answer.status < 200 || answer.status > 299) {
       throw errorOf(answer);
