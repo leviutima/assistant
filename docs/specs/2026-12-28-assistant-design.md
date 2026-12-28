@@ -1,0 +1,212 @@
+# Assistente: desenho
+
+O nome é provisório.
+
+## Objetivo
+
+Um assistente pessoal que:
+
+1. Recebe o que acontece em cada serviço da casa (servidor, Gatehouse, Life Hub e os próximos).
+2. Aprende com isso e com as respostas do dono.
+3. Conversa por voz ou texto, em português.
+4. Executa ações nos serviços, com confirmação quando a ação é arriscada.
+
+O cérebro é código próprio. Nenhum modelo de linguagem é usado, nem de fora nem instalado em casa. Há duas exceções, só para a voz: um programa que transforma fala em texto e outro que transforma texto em fala, ambos no servidor de casa.
+
+## Limites assumidos
+
+- Ele entende pedidos e perguntas sobre os serviços ligados a ele. Não conversa sobre assuntos gerais.
+- As respostas são montadas a partir de frases escritas por nós, com variações.
+- Ele só sabe o que os serviços contam ou o que o dono ensina.
+
+## Partes
+
+| Pasta | O que é |
+|---|---|
+| `core/` | Serviço em Go: recebe eventos, aprende, conversa e executa. PostgreSQL próprio |
+| `voice/` | Fala para texto (Whisper) e texto para fala (Piper), sem porta aberta para fora |
+| `app/` | Aplicativo Android em Expo, com a conversa em tela cheia |
+| `widget/` | A mesma conversa para colocar dentro de outros sistemas: um componente web e um para React Native |
+| `deploy/` | Mesmo esquema do Gatehouse e do Life Hub |
+
+Dentro de `core/`, cada pacote tem uma função e é testado sozinho:
+
+| Pacote | Função |
+|---|---|
+| `services` | Cadastro dos serviços: o que contam e o que sabem fazer |
+| `events` | Recebe, valida e guarda eventos e medidas |
+| `baseline` | Aprende o que é normal em cada medida |
+| `routine` | Encontra horários e sequências que se repetem |
+| `phrases` | Descobre qual ação uma frase pede |
+| `conversation` | Conduz o diálogo e monta as respostas |
+| `actions` | Aplica as regras de risco, executa, desfaz e registra |
+| `identity` | Confere os tokens do Gatehouse e diz quem está falando |
+
+## Como um serviço se liga
+
+Cada serviço envia um cadastro e, depois, o que acontece. Ligar um serviço novo não muda o código do `core`.
+
+**Cadastro** (`PUT /v1/services/{nome}`):
+
+- eventos que pode enviar, com um nome legível;
+- medidas que pode enviar, com unidade;
+- ações que sabe fazer: parâmetros, risco, como desfazer e frases de exemplo;
+- consultas que sabe responder, com frases de exemplo e o modelo da resposta.
+
+**Eventos** (`POST /v1/events`, em lotes): identificador, tipo, momento e dados. O mesmo identificador enviado duas vezes conta uma vez só.
+
+**Medidas** (`POST /v1/measurements`, em lotes): nome, momento e valor.
+
+**Ações e consultas**: o `core` chama o serviço no endereço configurado no servidor. O endereço nunca vem do cadastro, para que um serviço não consiga desviar chamadas.
+
+Se o assistente estiver fora do ar, o serviço continua funcionando e reenvia depois. Nenhum login, tarefa ou comando espera por ele.
+
+### Primeiros serviços
+
+| Serviço | O que conta | O que faz |
+|---|---|---|
+| Servidor (pelo Life Hub) | Uma medição por minuto e o estado de cada aplicação | Na primeira versão, só consulta |
+| Computador (pelo Life Hub) | Quando liga e desliga | Ligar, desligar e reiniciar |
+| Life Hub | Tarefas, hábitos e metas | Criar, editar, adiar, concluir e apagar |
+| Gatehouse | Os eventos de auditoria que já existem | Na primeira versão, só consulta |
+
+O Gatehouse envia os eventos em segundo plano, a partir da tabela de auditoria. Cada mudança no Gatehouse e no Life Hub é feita no repositório deles.
+
+Os impulsos do Life Hub não são enviados até o dono ligar essa opção. Quando ligada, eles nunca aparecem em notificação e só são falados quando o dono pergunta.
+
+## Como aprende
+
+Tudo o que foi aprendido aparece em uma lista, com o motivo, e pode ser corrigido ou apagado. Apagar vale na hora.
+
+### O que é normal
+
+Para cada medida, guarda a mediana e a variação típica por hora e por tipo de dia (útil ou fim de semana). As medições recentes pesam mais.
+
+- Só avisa depois de 14 dias de dados.
+- O valor precisa ficar fora do normal por 10 minutos seguidos.
+- O mesmo aviso não se repete em menos de 6 horas.
+- "Isso é normal" ensina que aquele valor é aceitável.
+
+Limites fixos valem desde o primeiro dia: disco acima de 90%, aplicação parada e backup com mais de 48 horas.
+
+### Rotina
+
+Procura duas coisas: um evento que se repete perto da mesma hora e um evento que costuma vir depois de outro. Uma sugestão exige pelo menos 6 repetições em 4 semanas e acerto em 70% das vezes.
+
+### Frases
+
+1. As frases de exemplo dos serviços formam o conhecimento inicial.
+2. A frase é simplificada (acentos, maiúsculas, pontuação) e comparada com as conhecidas por pedaços de palavras. Assim, erros pequenos de escrita ou de transcrição não atrapalham.
+3. Datas, horas, números e nomes de itens são lidos por regras.
+4. Se a melhor opção for fraca, ou se duas empatarem, ele pergunta e mostra as opções.
+5. A escolha vira um exemplo novo.
+
+Um pedido pode juntar várias ações. Uma frase ensinada pode apontar para uma lista de ações.
+
+### Sim e não
+
+- Duas recusas seguidas silenciam uma sugestão por 30 dias.
+- Três aceites seguidos fazem o assistente oferecer a automação.
+- Uma automação só nasce com o sim do dono e pode ser pausada na lista.
+
+## Risco das ações
+
+| Risco | Exemplo | Regra |
+|---|---|---|
+| Leitura | Ver o dia | Executa direto |
+| Com desfazer | Adiar uma tarefa | Executa e mostra "Desfazer" |
+| Com confirmação | Desligar o computador, apagar | Espera o toque em "Confirmar" |
+
+- O serviço declara o risco. Ação sem risco declarado pede confirmação.
+- Mudar mais de 5 itens de uma vez pede confirmação.
+- O pedido de confirmação vence em 2 minutos, vale uma vez e só para aqueles parâmetros.
+- A confirmação é um toque. Falar "sim" não basta para ação arriscada, porque a transcrição pode errar e outra pessoa pode estar por perto.
+- Uma automação pode incluir ação com confirmação somente se o dono autorizar aquela ação na regra. Ela avisa 1 minuto antes e pode ser cancelada. Apagar nunca é automatizado.
+- Não existe execução de comando livre no servidor.
+- Toda ação fica registrada: quem ou o que pediu, quando, parâmetros e resultado.
+
+## Identidade
+
+- O login é do Gatehouse. O app usa o login nativo, como o Life Hub.
+- O assistente é de uma pessoa só. As contas aceitas ficam na configuração, por emissor e identificador, porque o dono tem contas em mais de um realm.
+- Nos outros sistemas, o componente usa a sessão que já está aberta neles.
+- Cada serviço tem seu próprio client confidencial e só envia dados em seu nome.
+- O `core` tem um client próprio para chamar as ações. Cada serviço confere esse client e libera só as ações que cadastrou.
+- Nenhum token ou conteúdo de conversa vai para os logs.
+
+## Conversa
+
+Uma conversa só, guardada no servidor e vista em todos os lugares. A resposta chega aos poucos por uma conexão aberta (SSE).
+
+Estados: pronto, ouvindo, pensando, falando e esperando uma resposta. A esfera de pontos representa o estado pelo movimento e o serviço pela cor.
+
+| Lugar | Formato |
+|---|---|
+| App próprio | Tela cheia |
+| Gatehouse | Bolinha no canto que abre um painel |
+| Life Hub no celular | Bolinha que abre uma folha |
+| Life Hub na web | Painel ao lado |
+
+Sempre dá para escrever em vez de falar, e tudo o que é falado também aparece escrito. Com a opção de reduzir movimento ligada, a esfera fica parada.
+
+## Voz
+
+**Ouvir.** O dono toca no microfone e fala. O áudio vai ao servidor, vira texto e é apagado em seguida. Não há escuta contínua nem palavra de ativação na primeira versão.
+
+**Falar.** O assistente tem voz própria, gerada no servidor pelo Piper com uma voz brasileira pronta. O volume do áudio move a esfera. A fala pode ser desligada e para quando o dono toca no microfone.
+
+**Voz exclusiva.** Em uma etapa posterior, uma voz só dele pode ser treinada com gravações de alguém que autorize esse uso.
+
+Antes de construir esta parte, medir no servidor:
+
+- tempo para transcrever uma frase de 5 segundos (meta: até 2 segundos);
+- tempo para gerar uma resposta de 15 palavras (meta: até 1 segundo);
+- memória usada pelos dois programas, sem prejudicar o que já roda;
+- acerto em 50 frases reais de pedidos, com os modelos `base` e `small`.
+
+A licença do programa e a de cada voz são conferidas antes da escolha. Se o servidor não atingir as metas, o app usa a voz e o reconhecimento do próprio aparelho somente se funcionarem sem internet. Se nem isso servir, a conversa começa por texto.
+
+## Dados
+
+| Dado | Tempo guardado |
+|---|---|
+| Medidas por minuto | 90 dias |
+| Resumo por hora | Sem prazo |
+| Eventos | 2 anos |
+| Conversas | Até o dono apagar |
+| Áudio | Não é guardado |
+
+O banco entra em um backup criptografado como o do Life Hub. O acesso é só pelo Tailscale.
+
+## Quando algo falha
+
+- Serviço fora do ar: diz qual não respondeu e não finge que executou.
+- Resultado incerto (sem resposta a tempo): consulta o serviço antes de responder e nunca repete a ação sozinho.
+- Voz fora do ar: a conversa segue por texto.
+- Frase não entendida duas vezes: mostra o que sabe fazer.
+
+## Etapas
+
+Cada etapa vai para produção e serve sozinha.
+
+1. **Coleta.** `core` com cadastro, eventos, medidas, login e envio pelo Life Hub e pelo Gatehouse. Pronta quando os três primeiros serviços aparecem com histórico crescente e nenhum evento se perde após uma hora com o assistente desligado.
+2. **Conversa por texto.** `phrases`, `conversation`, `actions` e o app próprio com a esfera. Pronta quando os pedidos da prévia funcionam de verdade no celular.
+3. **Avisos.** `baseline`, limites fixos e notificações.
+4. **Voz.** Medição no servidor, ouvir e falar.
+5. **Outros lugares.** Componente no Gatehouse e no Life Hub do celular.
+6. **Rotina.** Sugestões e automações, quando já houver semanas de histórico.
+7. **Life Hub na web**, com o painel ao lado. Tem um desenho próprio.
+
+O microfone dentro do Life Hub do celular exige instalar um APK novo uma vez.
+
+## Testes
+
+- Cada pacote do `core` com testes próprios e relógio controlado.
+- Aprendizado testado com históricos gerados, que contêm padrões conhecidos e ruído. Mede os avisos certos e os falsos.
+- Frases testadas com um conjunto separado, que não entra no treino. Uma mudança que piore o acerto não passa.
+- Risco: nenhuma ação com confirmação executa sem o toque, com pedido vencido ou com parâmetros trocados.
+- Ligação com os serviços testada por contrato, igual para todos.
+
+## Fora desta versão
+
+iPhone, mais de uma pessoa, palavra de ativação, acesso pela internet aberta, comandos livres no servidor e conversa sobre assuntos gerais.
