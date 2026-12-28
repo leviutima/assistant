@@ -29,3 +29,16 @@ go test ./...
 ## Fala
 
 `assistant speech <arquivo>` confere o arquivo que ensina o assistente a entender e a responder. O formato está em [speech.example.md](core/speech.example.md).
+
+## App
+
+O `app` é o aplicativo Android, em Expo. A esfera de pontos é código nativo e fica em `app/modules/sphere`.
+
+```sh
+cd app
+cp .env.example .env.local
+npm install
+npm run android
+```
+
+O login usa o client público `assistant-app` do Gatehouse, com o endereço de retorno `assistente://callback`.
