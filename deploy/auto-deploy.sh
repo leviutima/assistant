@@ -26,7 +26,7 @@ if [ "$code" != 0 ]; then
 fi
 ./notify.sh "Argos atualizado" "A versão ${tag:0:7} está no ar." 3 || true
 
-for image in core; do
+for image in core speaker; do
   docker images --format '{{.Tag}}' "$IMAGES/assistant-$image" |
     { grep -E '^[0-9a-f]{40}$' || true; } |
     tail -n "+$((IMAGES_TO_KEEP + 1))" |
