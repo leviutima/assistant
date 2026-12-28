@@ -21,6 +21,7 @@ import (
 	"assistant/internal/httpapi"
 	"assistant/internal/identity"
 	"assistant/internal/identity/identitytest"
+	"assistant/internal/notices"
 	"assistant/internal/postgres"
 	"assistant/internal/postgres/postgrestest"
 	"assistant/internal/speech"
@@ -56,7 +57,7 @@ func newWorld(t *testing.T) *world {
 	}
 	clock, logger := func() time.Time { return w.now }, slog.New(slog.NewTextHandler(io.Discard, nil))
 	unreachable := actions.NewClient(nil, actions.Credentials{}, http.DefaultClient, clock)
-	engine := conversation.NewEngine(postgres.NewConversation(w.pool), unreachable, voice, time.UTC, clock, logger)
+	engine := conversation.NewEngine(postgres.NewConversation(w.pool), unreachable, notices.New(postgres.NewNotices(w.pool), nil, time.UTC, clock, logger), voice, time.UTC, clock, logger)
 	w.api = httpapi.New(access, verifier, w.history, engine, clock, logger)
 	return w
 }

@@ -19,6 +19,7 @@ import (
 	"assistant/internal/conversation"
 	"assistant/internal/httpapi"
 	"assistant/internal/identity"
+	"assistant/internal/notices"
 	"assistant/internal/postgres"
 	"assistant/internal/speech"
 )
@@ -26,6 +27,8 @@ import (
 const (
 	cleanEvery     = time.Hour
 	serviceTimeout = 5 * time.Second
+
+	notificationTimeout = 10 * time.Second
 )
 
 func main() {
@@ -74,7 +77,8 @@ func serve(ctx context.Context) error {
 		return err
 	}
 	client := actions.NewClient(settings.Addresses, settings.Client, &http.Client{Timeout: serviceTimeout}, time.Now)
-	engine := conversation.NewEngine(postgres.NewConversation(pool), client, voice, settings.Location, time.Now, logger)
+	watcher := notices.New(postgres.NewNotices(pool), pusher(settings, logger), settings.Location, time.Now, logger)
+	engine := conversation.NewEngine(postgres.NewConversation(pool), client, watcher, voice, settings.Location, time.Now, logger)
 	api := httpapi.New(settings.Access, verifier, history, engine, time.Now, logger)
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(settings.Port),
@@ -90,6 +94,7 @@ func serve(ctx context.Context) error {
 	}
 
 	go clean(ctx, history, logger)
+	go watcher.Run(ctx, engine)
 	failed := make(chan error, 1)
 	go func() { failed <- server.Serve(listener) }()
 	logger.Info("listening", "port", settings.Port)
@@ -104,6 +109,14 @@ func serve(ctx context.Context) error {
 	limit, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	return server.Shutdown(limit)
+}
+
+func pusher(settings config.Config, logger *slog.Logger) notices.Pusher {
+	if settings.NotificationTopic == "" {
+		logger.Warn("no notification topic: the notices stay only in the conversation")
+		return nil
+	}
+	return notices.NewNtfy(settings.NotificationAddress, settings.NotificationTopic, &http.Client{Timeout: notificationTimeout})
 }
 
 func clean(ctx context.Context, history *postgres.History, logger *slog.Logger) {

@@ -17,6 +17,7 @@ const (
 	requestRefuse  = "recusar"
 	requestStop    = "parar"
 	requestChoose  = "escolher_opcao"
+	requestNormal  = "e_normal"
 
 	accounts       = "gatehouse"
 	manyFailures   = 3
@@ -32,20 +33,21 @@ var builtin = map[string]bool{
 	"por_que": true, "onde_paramos": true, "entradas_na_conta": true, "avisar_quando": true,
 	"o_que_aprendeu": true, "esquecer": true, "ajuda": true, "quem_e_voce": true,
 	"o_que_sabe_de_mim": true,
+	"o_que_avisa":       true, "avisos_recentes": true, requestNormal: true,
 }
 
 var builtinTitles = map[string]string{
 	"desfazer": "Desfazer a última ação", "entradas_na_conta": "Ver as entradas na conta",
 	"o_que_aprendeu": "Ver o que aprendi", "esquecer": "Esquecer a última frase", "ajuda": "Ver o que sei fazer",
 	"o_que_sabe_de_mim": "Contar o que sei de você",
-	"onde_paramos":      "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
+	"o_que_avisa":       "Contar o que eu aviso", "avisos_recentes": "Ver os últimos avisos", requestNormal: "Tratar o último aviso como normal",
+	"onde_paramos": "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
 }
 
 func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 	simple := map[string]string{
 		requestApprove: "nada_pendente", requestRefuse: "recusa_aceita", requestStop: "recusa_aceita", requestChoose: "nada_pendente",
 		"saudacao": "saudacao", "elogio": "elogio_recebido", "nao_gostei": "reclamacao", "nao_entendi": "explicar_situacao",
-		"avisar_quando": "ainda_nao_aviso",
 	}
 	if situation, found := simple[match.Request]; found {
 		return t.say(ctx, situation, nil, Card{})
@@ -61,6 +63,14 @@ func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 		return t.listLearned(ctx)
 	case "esquecer":
 		return t.forgetLast(ctx)
+	case "avisar_quando":
+		return t.say(ctx, "ainda_nao_aviso", nil, Card{Items: told(t.notices.Watches())})
+	case "o_que_avisa":
+		return t.say(ctx, "avisos_que_dou", nil, Card{Items: told(t.notices.Watches())})
+	case "avisos_recentes":
+		return t.recentNotices(ctx)
+	case requestNormal:
+		return t.acceptNotice(ctx)
 	case "o_que_sabe_de_mim":
 		return t.aboutTheOwner(ctx)
 	case "quem_e_voce":
@@ -124,7 +134,7 @@ func (t *turn) accounts(ctx context.Context) error {
 }
 
 func (t *turn) listLearned(ctx context.Context) error {
-	learned, err := t.store.Learned(ctx)
+	learned, err := t.Learned(ctx)
 	if err != nil {
 		return err
 	}
@@ -139,14 +149,14 @@ func (t *turn) listLearned(ctx context.Context) error {
 }
 
 func (t *turn) forgetLast(ctx context.Context) error {
-	learned, err := t.store.Learned(ctx)
+	learned, err := t.Learned(ctx)
 	if err != nil {
 		return err
 	}
 	if len(learned) == 0 {
 		return t.say(ctx, "nada_aprendido", nil, Card{})
 	}
-	if _, err := t.store.Forget(ctx, learned[0].ID); err != nil {
+	if _, err := t.Forget(ctx, learned[0].ID); err != nil {
 		return err
 	}
 	return t.say(ctx, "esqueci", nil, Card{Items: []actions.Item{{Title: learned[0].Phrase, Detail: t.know.titleOf(learned[0].Request)}}})
