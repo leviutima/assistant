@@ -89,7 +89,22 @@ Para cada medida, guarda a mediana e a variação típica por hora e por tipo de
 - O mesmo aviso não se repete em menos de 6 horas.
 - "Isso é normal" ensina que aquele valor é aceitável.
 
-Limites fixos valem desde o primeiro dia: disco acima de 90%, aplicação parada e backup com mais de 48 horas.
+Limites fixos valem desde o primeiro dia:
+
+| Aviso | Quando | De noite |
+|---|---|---|
+| Fora da tomada | 5 minutos sem carregar | Chega |
+| Bateria | Abaixo de 30% sem carregar | Chega |
+| Temperatura | Acima de 85 °C por 10 minutos | Chega |
+| Aplicação | 5 minutos fora do ar | Chega |
+| Senha errada | 5 em uma hora | Chega |
+| Memória e disco | Acima de 90% por 10 minutos | Espera |
+| Backup | Mais de 48 horas | Espera |
+
+- De noite é das 23h às 7h. O que espera chega às 7h, se ainda estiver acontecendo.
+- Quando a situação passa, ele avisa uma vez.
+- "Isso é normal" não vale para tomada, bateria, temperatura e senha errada.
+- O aviso entra na conversa e vai para o ntfy. Com o servidor desligado ou sem internet, nada chega.
 
 ### Rotina
 
