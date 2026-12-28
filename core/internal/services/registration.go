@@ -26,9 +26,11 @@ type MeasurementType struct {
 }
 
 type Registration struct {
-	Title        string            `json:"title"`
-	Events       []EventType       `json:"events"`
-	Measurements []MeasurementType `json:"measurements"`
+	Title        string              `json:"title"`
+	Events       []EventType         `json:"events"`
+	Measurements []MeasurementType   `json:"measurements"`
+	Skills       []Skill             `json:"skills"`
+	Answers      map[string][]string `json:"answers"`
 }
 
 func (r Registration) Check() error {
@@ -53,7 +55,7 @@ func (r Registration) Check() error {
 			return fmt.Errorf("the unit of %s is too long", measurement.Name)
 		}
 	}
-	return nil
+	return r.checkSkills()
 }
 
 func checkDefinition(kind, name, title string, seen map[string]bool) error {

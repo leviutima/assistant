@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"assistant/internal/actions"
 	"assistant/internal/identity"
 )
 
@@ -17,6 +18,10 @@ type Config struct {
 	DatabaseURL   string
 	Access        identity.Access
 	ShutdownDrain time.Duration
+	Addresses     map[string]string
+	Client        actions.Credentials
+	SpeechFile    string
+	Location      *time.Location
 }
 
 var serviceName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
@@ -73,6 +78,31 @@ func Load(get func(string) string) (Config, error) {
 		}
 		config.Access.Services[name] = identity.ServiceClient{Issuer: parts[0], ClientID: parts[1]}
 	}
+	config.Addresses = map[string]string{}
+	for _, entry := range entries(get("ASSISTANT_SERVICE_ADDRESSES")) {
+		name, address, found := strings.Cut(entry, "=")
+		if _, known := config.Access.Services[name]; !found || !known || !validIssuer(address) {
+			fail("ASSISTANT_SERVICE_ADDRESSES", "must list name=address of services in ASSISTANT_SERVICES, separated by commas")
+			continue
+		}
+		config.Addresses[name] = address
+	}
+	config.Client = actions.Credentials{
+		Issuer: get("ASSISTANT_CLIENT_ISSUER"), ClientID: get("ASSISTANT_CLIENT_ID"), Secret: get("ASSISTANT_CLIENT_SECRET"),
+	}
+	if len(config.Addresses) > 0 && (!validIssuer(config.Client.Issuer) || config.Client.ClientID == "" || config.Client.Secret == "") {
+		fail("ASSISTANT_CLIENT_ISSUER, ASSISTANT_CLIENT_ID and ASSISTANT_CLIENT_SECRET", "are required with ASSISTANT_SERVICE_ADDRESSES")
+	}
+	config.SpeechFile = get("ASSISTANT_SPEECH_FILE")
+	zone := get("ASSISTANT_TIME_ZONE")
+	if zone == "" {
+		zone = "America/Sao_Paulo"
+	}
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		fail("ASSISTANT_TIME_ZONE", "must be a time zone such as America/Sao_Paulo")
+	}
+	config.Location = location
 	if err := config.Access.Check(); err != nil {
 		problems = append(problems, err)
 	}

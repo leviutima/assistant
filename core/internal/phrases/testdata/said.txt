@@ -1,0 +1,50 @@
+aprovar|pode sim
+aprovar|simm
+recusar|deixa pra lá então
+desfazer|desfaz aí
+desfazer|volta como tava
+resumo_do_dia|como tá meu dia hoje?
+resumo_do_dia|o que eu tenho pra hj
+resumo_do_dia|quais são as tarefas de hoje
+o_que_falta|quanto falta ainda
+o_que_falta|oq falta pra hoje
+criar_tarefa|cria uma tarefa pra lavar o carro amanhã
+criar_tarefa|anota aí comprar ração
+criar_tarefa|me lembre de pagar o boleto
+criar_tarefa|adiciona dentista nas tarefas
+concluir_tarefa|terminei a planilha
+concluir_tarefa|marca a planilha como feito
+adiar_tarefas|joga o que sobrou pra amanhã
+adiar_tarefas|joga oq sobrou pra segunda
+adiar_tarefas|deixa o dentista pra quinta
+adiar_tarefas|passa minhas tarefas pra sexta
+marcar_habito|fiz caminhada hoje
+marcar_habito|marca o habito leitura
+ver_metas|como tão as metas
+ver_metas|quanto falta pra viagem
+estado_servidor|como ta o servidor?
+estado_servidor|tá tudo no ar?
+estado_aplicacao|a loja tá no ar?
+estado_aplicacao|a loja caiu?
+estado_backup|quando foi o backup
+estado_backup|backup ta em dia?
+estado_computador|meu pc ta ligado?
+estado_computador|o computado está ligado
+ligar_computador|liga o pc por favor
+ligar_computador|ligar computador
+desligar_computador|desliga o pc aí
+desligar_computador|to saindo, desliga o pc
+desligar_computador|desligue o computador
+reiniciar_computador|reinicia o pc
+entradas_na_conta|alguem tentou entrar na conta
+entradas_na_conta|quem entrou hj?
+o_que_aprendeu|oq vc aprendeu?
+ajuda|oq vc sabe fazer?
+nada|qual a capital da frança
+nada|me conta uma piada
+nada|quanto é 2 mais 2
+nada|vai chover amanhã?
+nada|quem ganhou o jogo ontem
+nada|toca uma música
+nada|apaga todas as tarefas
+nada|manda mensagem para a Ana
