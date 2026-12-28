@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 )
 
 type fakeService struct {
+	mutex    sync.Mutex
 	tokens   int
 	calls    []Call
 	statuses []int
@@ -19,6 +21,8 @@ type fakeService struct {
 }
 
 func (f *fakeService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 	if r.URL.Path == "/realm/protocol/openid-connect/token" {
 		f.tokens++
 		_, _ = fmt.Fprintf(w, `{"access_token":"t%d","expires_in":300}`, f.tokens)
@@ -31,7 +35,9 @@ func (f *fakeService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		status := f.statuses[0]
 		f.statuses = f.statuses[1:]
 		if status == http.StatusGatewayTimeout {
+			f.mutex.Unlock()
 			time.Sleep(f.delay)
+			f.mutex.Lock()
 			return
 		}
 		w.WriteHeader(status)
