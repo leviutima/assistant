@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Assistente",
+    "name": "Argos",
     "slug": "assistant",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "assistente",
+    "scheme": "argos",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0e0e0d",
     "platforms": ["android"],
     "android": {
-      "package": "com.leviutima.assistant",
+      "package": "com.leviutima.argos",
       "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {

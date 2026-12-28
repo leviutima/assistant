@@ -27,7 +27,7 @@ export function SignInPage() {
       >
         <View>
           <Text variant="title" accessibilityRole="header">
-            Assistente
+            Argos
           </Text>
           <Text tone="mutedForeground">Entre com a sua conta do Gatehouse</Text>
         </View>

@@ -9,5 +9,5 @@ const addressesSchema = z.object({
 export const config = {
   ...addressesSchema.parse(Constants.expoConfig?.extra),
   clientId: 'assistant-app',
-  redirectUri: 'assistente://callback',
+  redirectUri: 'argos://callback',
 };
