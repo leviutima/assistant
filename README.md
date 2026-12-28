@@ -2,7 +2,7 @@
 
 Assistente pessoal que acompanha os serviços da casa, aprende com eles e conversa em português, sem modelo de linguagem. O desenho está em [docs/specs](docs/specs/2026-12-28-assistant-design.md).
 
-Pronto até agora: o `core`, que recebe e guarda o histórico de cada serviço.
+Pronto até agora: o `core`, que recebe e guarda o histórico de cada serviço, conversa por texto e pede ações aos serviços.
 
 ## Rodar
 
@@ -13,6 +13,10 @@ cp .env.example .env
 set -a; . ./.env; set +a
 go run ./cmd/assistant
 ```
+
+## Conversar
+
+Sem os endereços dos serviços, o assistente só responde sobre ele mesmo e sobre as entradas na conta. Para ele agir, preencha `ASSISTANT_SERVICE_ADDRESSES` e o client `assistant-core` no `.env`.
 
 ## Testar
 
