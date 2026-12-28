@@ -18,7 +18,7 @@ func (e *Engine) Announce(ctx context.Context, announcement notices.Announcement
 	text := t.wording(announcement.Situation, announcement.Values)
 	_, err = e.store.AddMessage(ctx, Message{
 		ID: announcement.ID, At: t.now, Author: Assistant, Text: text, Situation: announcement.Situation,
-		Reason: announcement.Reason, Card: Card{Service: announcement.Service},
+		Reason: announcement.Reason, Card: Card{Service: announcement.Service, Notice: true},
 	})
 	if err != nil && !errors.Is(err, ErrRepeated) {
 		return "", err

@@ -309,7 +309,7 @@ func TestTriesTheNotificationAgainWithoutRepeatingTheMessage(t *testing.T) {
 	h.pass(3)
 	h.got("O servidor está fora da tomada desde hoje às 15:01. A bateria está em 100%.")
 	reply, err := h.engine.History(context.Background(), 0, 50)
-	if err != nil || len(reply.Messages) != 1 {
+	if err != nil || len(reply.Messages) != 1 || !reply.Messages[0].Card.Notice {
 		t.Fatalf("got %d messages, %v", len(reply.Messages), err)
 	}
 }
