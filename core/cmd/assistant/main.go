@@ -12,15 +12,21 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
+	"assistant/internal/actions"
 	"assistant/internal/config"
+	"assistant/internal/conversation"
 	"assistant/internal/httpapi"
 	"assistant/internal/identity"
 	"assistant/internal/postgres"
 	"assistant/internal/speech"
 )
 
-const cleanEvery = time.Hour
+const (
+	cleanEvery     = time.Hour
+	serviceTimeout = 5 * time.Second
+)
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -63,13 +69,19 @@ func serve(ctx context.Context) error {
 	}
 	history := postgres.NewHistory(pool)
 	verifier := identity.NewVerifier(settings.Access.Issuers(), &http.Client{Timeout: 5 * time.Second}, time.Now)
-	api := httpapi.New(settings.Access, verifier, history, time.Now, logger)
+	voice, err := loadVoice(settings.SpeechFile)
+	if err != nil {
+		return err
+	}
+	client := actions.NewClient(settings.Addresses, settings.Client, &http.Client{Timeout: serviceTimeout}, time.Now)
+	engine := conversation.NewEngine(postgres.NewConversation(pool), client, voice, settings.Location, time.Now, logger)
+	api := httpapi.New(settings.Access, verifier, history, engine, time.Now, logger)
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(settings.Port),
 		Handler:           api,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
 	listener, err := net.Listen("tcp", server.Addr)
@@ -131,12 +143,27 @@ func health(ctx context.Context) error {
 	return nil
 }
 
-func checkSpeech(path string) error {
+func loadVoice(path string) (*speech.Voice, error) {
+	if path == "" {
+		return speech.NewVoice(speech.Guide{})
+	}
+	guide, err := readSpeech(path)
+	if err != nil {
+		return nil, fmt.Errorf("ASSISTANT_SPEECH_FILE: %w", err)
+	}
+	return speech.NewVoice(guide)
+}
+
+func readSpeech(path string) (speech.Guide, error) {
 	text, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return speech.Guide{}, err
 	}
-	guide, err := speech.Parse(string(text))
+	return speech.Parse(string(text))
+}
+
+func checkSpeech(path string) error {
+	guide, err := readSpeech(path)
 	if err != nil {
 		return err
 	}
