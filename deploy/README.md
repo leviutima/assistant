@@ -47,6 +47,27 @@ Update the assistant before Life Hub: an older core refuses a registration with 
 
 The core looks at the measurements every minute and sends what is out of place to the ntfy topic in `alerts.env`, the same one of the other alerts. The rules are in `core/internal/notices/rules.go`. Without the topic, the notices stay only in the conversation.
 
+## Voice
+
+`listener` (whisper.cpp) turns speech into text and `speaker` (Piper) turns text into speech. Both are in a network without a way out and have no open port. They need about 600 MB of memory.
+
+```sh
+./fetch-voice.sh
+```
+
+It downloads 250 MB to `voice/` and checks every file. The next deploy starts both programs. Without them the conversation goes on by text. The recordings only pass through memory and are never kept.
+
+## App updates
+
+- **Code of the app.** The release workflow bundles it into the core image, without any address. When the phone asks, the core adds `ASSISTANT_PUBLIC_URL` and the issuer of the `assistant-app` owner, signs the answer with `app/update-key.pem` and the app downloads it. Install the key once, readable by the user with id 1000:
+
+  ```sh
+  mkdir -p /opt/assistant/app/releases
+  install -m 600 update-key.pem /opt/assistant/app/update-key.pem
+  ```
+
+- **Native part.** `app/scripts/publish-apk.sh` puts a signed APK in `app/releases` and the app offers to install it.
+
 ## Backup
 
 `backup.sh` runs as root every hour and keeps one encrypted copy per day in `/var/backups/assistant`, the last 30. When `ASSISTANT_BACKUP_TO` is set it also sends each copy to that computer through Taildrop, waiting for it to be on.

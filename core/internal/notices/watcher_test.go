@@ -309,7 +309,7 @@ func TestTriesTheNotificationAgainWithoutRepeatingTheMessage(t *testing.T) {
 	h.pass(3)
 	h.got("O servidor está fora da tomada desde hoje às 15:01. A bateria está em 100%.")
 	reply, err := h.engine.History(context.Background(), 0, 50)
-	if err != nil || len(reply.Messages) != 1 {
+	if err != nil || len(reply.Messages) != 1 || !reply.Messages[0].Card.Notice {
 		t.Fatalf("got %d messages, %v", len(reply.Messages), err)
 	}
 }
@@ -353,4 +353,23 @@ func TestLearnsTheHabitOfTheHouse(t *testing.T) {
 	h.values["memory.used"] = 26
 	h.pass(8)
 	h.got("Memória do servidor voltou ao normal: 26%.")
+}
+
+func TestAnswersWithTheLatestMeasure(t *testing.T) {
+	h := newHouse(t)
+	if answer := h.say("o servidor está quente?").Situation; answer != "sem_medida" {
+		t.Fatalf("got %q", answer)
+	}
+	h.pass(2)
+	if answer := h.say("O servidor está quente?").Text; answer != "O servidor está com 50 °C." {
+		t.Fatalf("got %q", answer)
+	}
+	if answer := h.say("Como está a bateria do servidor?").Text; answer != "A bateria do servidor está em 100%, e ele está na tomada." {
+		t.Fatalf("got %q", answer)
+	}
+	h.values["battery.charging"], h.values["battery.level"] = 0, 70
+	h.pass(1)
+	if answer := h.say("o servidor está na tomada?").Text; answer != "A bateria do servidor está em 70%, e ele está fora da tomada." {
+		t.Fatalf("got %q", answer)
+	}
 }
