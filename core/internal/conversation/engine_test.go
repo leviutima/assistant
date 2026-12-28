@@ -2,6 +2,7 @@ package conversation_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"assistant/internal/actions"
 	"assistant/internal/conversation"
+	"assistant/internal/events"
 	"assistant/internal/ids"
 	"assistant/internal/postgres"
 	"assistant/internal/postgres/postgrestest"
@@ -406,5 +408,37 @@ func TestAnswersToItsName(t *testing.T) {
 	}
 	if reply := w.say("Argos"); last(reply).Situation != "saudacao" {
 		t.Fatalf("got %+v", last(reply))
+	}
+}
+
+func TestGreetsBack(t *testing.T) {
+	w := newWorld(t)
+	for _, text := range []string{"EAI", "eaí", "e ai", "iae", "eai argos", "EAI ARGOS!", "salve", "oie", "hey", "eai blz?", "eai mano", "e aí, tudo bem?", "tudo bem?", "blz?", "beleza?"} {
+		if reply := last(w.say(text)); reply.Situation != "saudacao" {
+			t.Errorf("%q: got %q", text, reply.Situation)
+		}
+	}
+	w.called()
+}
+
+func TestTellsWhatItKnowsAboutTheOwner(t *testing.T) {
+	w := newWorld(t)
+	if reply := last(w.say("o que você sabe sobre mim?")); reply.Situation != "nada_de_voce" {
+		t.Fatalf("got %+v", reply)
+	}
+	empty := json.RawMessage("{}")
+	batch := []events.Event{
+		{ID: ids.New(), Type: "sign_in", At: w.now.AddDate(0, 0, -10), Data: empty}, {ID: ids.New(), Type: "sign_in", At: w.now, Data: empty},
+		{ID: ids.New(), Type: "sign_in_failed", At: w.now, Data: empty},
+	}
+	if _, err := w.history.SaveEvents(context.Background(), "gatehouse", batch, w.now); err != nil {
+		t.Fatal(err)
+	}
+	reply := last(w.say("o que vc sabe de mim"))
+	if reply.Situation != "o_que_sei_de_voce" || !strings.Contains(reply.Text, "desde 18 de dezembro") {
+		t.Fatalf("got %+v", reply)
+	}
+	if len(reply.Card.Items) != 1 || reply.Card.Items[0].Detail != "Entrada: 2, Entrada recusada: 1" {
+		t.Fatalf("got %+v", reply.Card.Items)
 	}
 }

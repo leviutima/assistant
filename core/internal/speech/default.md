@@ -25,6 +25,15 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - mt: muito
 - tb: também
 - q: que
+- eai: e aí
+- eaí: e aí
+- eae: e aí
+- eaew: e aí
+- iae: e aí
+- iaí: e aí
+- iai: e aí
+- koe: coé
+- td: tudo
 
 ## Entender
 
@@ -36,7 +45,26 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - boa noite
 - e aí
 - opa
-- eae
+- oie
+- hey
+- alô
+- salve
+- fala
+- fala aí
+- coé
+- e aí beleza
+- e aí tudo bem
+- e aí tudo certo
+- e aí tranquilo
+- oi tudo bem
+- opa beleza
+- opa tudo bem
+- tudo bem
+- tudo bom
+- tudo tranquilo
+- como você está
+- como vai
+- de boa
 
 ### aprovar
 - pode
@@ -121,6 +149,19 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - o que você consegue fazer
 - o que dá para fazer aqui
 
+### estado_servidor
+- está tudo certo com o servidor
+- tudo bem com o servidor
+
+### o_que_sabe_de_mim
+- o que você sabe sobre mim
+- o que você sabe de mim
+- o que você já sabe da minha vida
+- o que você entendeu de mim
+- você me conhece
+- me fala sobre mim
+- quem sou eu
+
 ### quem_e_voce
 - quem é você
 - qual é o seu nome
@@ -132,6 +173,12 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 ### saudacao
 - Oi! O que vamos resolver?
 - Olá! Do que você precisa?
+
+### o_que_sei_de_voce
+- Ainda sei pouco. Junto o que passa pelos seus serviços desde {desde}, mas ainda não entendo os seus costumes.
+
+### nada_de_voce
+- Ainda não sei nada de você. Preciso que os seus serviços me mandem o que acontece neles.
 
 ### quem_eu_sou
 - Sou o {nome}. Acompanho os seus serviços e faço o que você pedir neles.
