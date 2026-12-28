@@ -43,6 +43,10 @@ The core asks the services to do things with its own client. Without these setti
 
 Update the assistant before Life Hub: an older core refuses a registration with skills.
 
+## Notices
+
+The core looks at the measurements every minute and sends what is out of place to the ntfy topic in `alerts.env`, the same one of the other alerts. The rules are in `core/internal/notices/rules.go`. Without the topic, the notices stay only in the conversation.
+
 ## Backup
 
 `backup.sh` runs as root every hour and keeps one encrypted copy per day in `/var/backups/assistant`, the last 30. When `ASSISTANT_BACKUP_TO` is set it also sends each copy to that computer through Taildrop, waiting for it to be on.

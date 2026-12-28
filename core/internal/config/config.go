@@ -22,6 +22,9 @@ type Config struct {
 	Client        actions.Credentials
 	SpeechFile    string
 	Location      *time.Location
+
+	NotificationAddress string
+	NotificationTopic   string
 }
 
 var serviceName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
@@ -92,6 +95,14 @@ func Load(get func(string) string) (Config, error) {
 	}
 	if len(config.Addresses) > 0 && (!validIssuer(config.Client.Issuer) || config.Client.ClientID == "" || config.Client.Secret == "") {
 		fail("ASSISTANT_CLIENT_ISSUER, ASSISTANT_CLIENT_ID and ASSISTANT_CLIENT_SECRET", "are required with ASSISTANT_SERVICE_ADDRESSES")
+	}
+	config.NotificationTopic = get("NTFY_TOPIC")
+	config.NotificationAddress = get("NTFY_URL")
+	if config.NotificationAddress == "" {
+		config.NotificationAddress = "https://ntfy.sh"
+	}
+	if !validIssuer(config.NotificationAddress) {
+		fail("NTFY_URL", "must be an address without a final /")
 	}
 	config.SpeechFile = get("ASSISTANT_SPEECH_FILE")
 	zone := get("ASSISTANT_TIME_ZONE")
