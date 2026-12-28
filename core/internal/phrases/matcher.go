@@ -11,10 +11,10 @@ import (
 
 const (
 	Certain       = 0.72
-	Possible      = 0.45
+	Possible      = 0.4
 	Margin        = 0.06
 	unknownWeight = 2.5
-	fillerWeight  = 0.3
+	fillerWeight  = 0.2
 	captureCost   = 0.3
 	literalScore  = 0.85
 	longestSlot   = 24
