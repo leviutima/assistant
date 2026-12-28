@@ -129,6 +129,9 @@ func (h *History) DeleteOld(ctx context.Context, now time.Time) error {
 		now.Add(-events.MeasurementRetention).Truncate(time.Hour)); err != nil {
 		return err
 	}
+	if _, err := h.pool.Exec(ctx, `DELETE FROM notices WHERE cleared_at < $1`, now.Add(-events.EventRetention)); err != nil {
+		return err
+	}
 	_, err := h.pool.Exec(ctx, `DELETE FROM events WHERE at < $1`, now.Add(-events.EventRetention))
 	return err
 }
