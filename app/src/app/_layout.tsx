@@ -2,6 +2,7 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { conversation } from '@/entities/conversation';
+import { useUpdateChecks } from '@/features/app-update';
 import { session, useSession } from '@/shared/session';
 import { useTheme } from '@/shared/ui';
 
@@ -11,6 +12,7 @@ void session.restore();
 export default function RootLayout() {
   const { status } = useSession();
   const { background } = useTheme();
+  useUpdateChecks(status === 'signed-in');
 
   useEffect(() => {
     if (status !== 'loading') {

@@ -20,6 +20,7 @@ const cardSchema = z.object({
   confirmation: z.object({ id: z.string(), title: z.string() }).optional(),
   undo: z.string().optional(),
   service: z.string().optional(),
+  notice: z.boolean().default(false),
 });
 
 export const messageSchema = z.object({
@@ -55,6 +56,18 @@ export type LearnedPhrase = z.infer<typeof learnedSchema>[number];
 export interface Turn {
   said: string;
   answers: Message[];
+}
+
+const NOTICE_LIFE_MS = 24 * 60 * 60_000;
+
+export function noticeOf(
+  messages: readonly Message[],
+  now: number,
+): Message | null {
+  const latest = messages.at(-1);
+  return latest?.card.notice && now - Date.parse(latest.at) < NOTICE_LIFE_MS
+    ? latest
+    : null;
 }
 
 export function turnOf(said: string, messages: readonly Message[]): Turn {
