@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,7 @@ import (
 type Engine struct {
 	store    Store
 	services Services
+	notices  Notices
 	voice    *speech.Voice
 	location *time.Location
 	now      func() time.Time
@@ -24,8 +26,8 @@ type Engine struct {
 	mutex    sync.Mutex
 }
 
-func NewEngine(store Store, services Services, voice *speech.Voice, location *time.Location, now func() time.Time, logger *slog.Logger) *Engine {
-	return &Engine{store: store, services: services, voice: voice, location: location, now: now, logger: logger}
+func NewEngine(store Store, services Services, notices Notices, voice *speech.Voice, location *time.Location, now func() time.Time, logger *slog.Logger) *Engine {
+	return &Engine{store: store, services: services, notices: notices, voice: voice, location: location, now: now, logger: logger}
 }
 
 type turn struct {
@@ -130,9 +132,28 @@ func (e *Engine) Erase(ctx context.Context) error {
 	return e.store.DeleteMessages(ctx)
 }
 
-func (e *Engine) Learned(ctx context.Context) ([]LearnedPhrase, error) { return e.store.Learned(ctx) }
+func (e *Engine) Learned(ctx context.Context) ([]LearnedPhrase, error) {
+	learned, err := e.store.Learned(ctx)
+	if err != nil {
+		return nil, err
+	}
+	levels, err := e.notices.Levels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, level := range levels {
+		learned = append(learned, LearnedPhrase{ID: level.ID, Phrase: level.Text, Request: requestNormal, LearnedAt: level.AcceptedAt})
+	}
+	slices.SortStableFunc(learned, func(a, b LearnedPhrase) int { return b.LearnedAt.Compare(a.LearnedAt) })
+	return learned, nil
+}
 
-func (e *Engine) Forget(ctx context.Context, id string) (bool, error) { return e.store.Forget(ctx, id) }
+func (e *Engine) Forget(ctx context.Context, id string) (bool, error) {
+	if found, err := e.store.Forget(ctx, id); found || err != nil {
+		return found, err
+	}
+	return e.notices.ForgetLevel(ctx, id)
+}
 
 func (e *Engine) answer(ctx context.Context, work func(context.Context, *turn) error) (Reply, error) {
 	e.mutex.Lock()
@@ -176,20 +197,23 @@ func (e *Engine) reply(ctx context.Context, messages []Message, now time.Time) (
 	return reply, nil
 }
 
-func (t *turn) say(ctx context.Context, situation string, values map[string]string, card Card) error {
+func (t *turn) wording(situation string, values map[string]string) string {
 	previous := make([]string, len(t.previous))
 	for index, message := range t.previous {
 		previous[index] = message.Text
 	}
-	ready := t.readable(values)
-	card.Service = t.service
-	text, found := t.voice.Say(situation, ready, previous, t.know.answers[situation]...)
+	text, found := t.voice.Say(situation, t.readable(values), previous, t.know.answers[situation]...)
 	if !found {
 		t.logger.Warn("no answer for this situation", "situation", situation)
-		text = "Recebi uma resposta que ainda não sei explicar."
+		return "Recebi uma resposta que ainda não sei explicar."
 	}
+	return text
+}
+
+func (t *turn) say(ctx context.Context, situation string, values map[string]string, card Card) error {
+	card.Service = t.service
 	message, err := t.store.AddMessage(ctx, Message{
-		ID: ids.New(), ReplyTo: t.replyTo, At: t.now, Author: Assistant, Text: text, Situation: situation, Reason: t.reason, Card: card,
+		ID: ids.New(), ReplyTo: t.replyTo, At: t.now, Author: Assistant, Text: t.wording(situation, values), Situation: situation, Reason: t.reason, Card: card,
 	})
 	if err != nil {
 		return err

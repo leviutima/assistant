@@ -15,6 +15,7 @@ import (
 	"assistant/internal/conversation"
 	"assistant/internal/events"
 	"assistant/internal/ids"
+	"assistant/internal/notices"
 	"assistant/internal/postgres"
 	"assistant/internal/postgres/postgrestest"
 	"assistant/internal/services"
@@ -97,6 +98,7 @@ type world struct {
 	history  *postgres.History
 	pool     *pgxpool.Pool
 	now      time.Time
+	watcher  *notices.Watcher
 }
 
 func newWorld(t *testing.T) *world {
@@ -134,8 +136,9 @@ func newWorld(t *testing.T) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.engine = conversation.NewEngine(postgres.NewConversation(pool), w.services, voice, location,
-		func() time.Time { return w.now }, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	clock, logger := func() time.Time { return w.now }, slog.New(slog.NewTextHandler(io.Discard, nil))
+	w.watcher = notices.New(postgres.NewNotices(pool), nil, location, clock, logger)
+	w.engine = conversation.NewEngine(postgres.NewConversation(pool), w.services, w.watcher, voice, location, clock, logger)
 	return w
 }
 
@@ -440,5 +443,21 @@ func TestTellsWhatItKnowsAboutTheOwner(t *testing.T) {
 	}
 	if len(reply.Card.Items) != 1 || reply.Card.Items[0].Detail != "Entrada: 2, Entrada recusada: 1" {
 		t.Fatalf("got %+v", reply.Card.Items)
+	}
+}
+
+func TestTalksAboutTheNotices(t *testing.T) {
+	w := newWorld(t)
+	for text, situation := range map[string]string{
+		"teve algum aviso?": "nenhum_aviso", "isso é normal": "nenhum_aviso",
+		"sobre o que você me avisa?": "avisos_que_dou", "me avisa quando chover": "ainda_nao_aviso",
+	} {
+		reply := last(w.say(text))
+		if reply.Situation != situation {
+			t.Errorf("%q: got %q", text, reply.Situation)
+		}
+		if situation != "nenhum_aviso" && len(reply.Card.Items) < 9 {
+			t.Errorf("%q: got %d items", text, len(reply.Card.Items))
+		}
 	}
 }

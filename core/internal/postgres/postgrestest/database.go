@@ -45,7 +45,7 @@ func Open(t *testing.T) *pgxpool.Pool {
 	if err := postgres.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `TRUNCATE services, messages, pending, learned_phrases, actions CASCADE`); err != nil {
+	if _, err := pool.Exec(ctx, `TRUNCATE services, messages, pending, learned_phrases, actions, notices, announcements, accepted_levels CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 	return pool

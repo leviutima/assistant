@@ -2,7 +2,7 @@
 
 Assistente pessoal que acompanha os serviços da casa, aprende com eles e conversa em português, sem modelo de linguagem. O desenho está em [docs/specs](docs/specs/2026-12-28-assistant-design.md).
 
-Pronto até agora: o `core`, que recebe e guarda o histórico de cada serviço, conversa por texto e pede ações aos serviços.
+Pronto até agora: o `core`, que recebe e guarda o histórico de cada serviço, conversa por texto, pede ações aos serviços e avisa quando algo sai do lugar.
 
 ## Rodar
 
@@ -17,6 +17,10 @@ go run ./cmd/assistant
 ## Conversar
 
 Sem os endereços dos serviços, o assistente só responde sobre ele mesmo e sobre as entradas na conta. Para ele agir, preencha `ASSISTANT_SERVICE_ADDRESSES` e o client `assistant-core` no `.env`.
+
+## Avisos
+
+A cada minuto o `core` confere as medidas e avisa sobre tomada, bateria, temperatura, memória, disco, aplicações, backup e senhas erradas. Depois de 14 dias, também avisa quando uma medida foge do normal do horário. O aviso entra na conversa e vai para o tópico do ntfy em `NTFY_TOPIC`.
 
 ## Testar
 

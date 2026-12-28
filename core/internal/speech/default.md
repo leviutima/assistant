@@ -124,6 +124,9 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 ### por_que
 - por quê
 - por que você fez isso
+- por que você me avisou
+- porque você me avisou
+- por que está me avisando
 
 ### onde_paramos
 - onde paramos
@@ -136,6 +139,26 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 
 ### avisar_quando
 - me avisa quando {condicao}
+
+### o_que_avisa
+- quais avisos você dá
+- sobre o que você me avisa
+- o que você fica vigiando
+
+### avisos_recentes
+- teve algum aviso
+- quais foram os últimos avisos
+- mostra os avisos
+- o que você me avisou
+
+### e_normal
+- isso é normal
+- é normal
+- isso aí é normal
+- pode ignorar esse aviso
+- pode ignorar isso
+- não precisa avisar disso
+- não me avisa mais disso
 
 ### o_que_aprendeu
 - o que você aprendeu
@@ -266,7 +289,61 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - Ainda não fiz nada para explicar.
 
 ### ainda_nao_aviso
-- Ainda não sei avisar sozinho. Isso vem em uma próxima etapa.
+- Ainda não crio avisos sob medida. Por enquanto, eu aviso sozinho destes casos.
+
+### avisos_que_dou
+- Eu te aviso destes casos.
+
+### avisos_recentes
+- Estes foram os últimos avisos.
+
+### nenhum_aviso
+- Não avisei nada nos últimos dias.
+
+### normal_aceito
+- Certo, {medida} em {valor} é normal. Só aviso se passar disso.
+
+### aplicacao_ignorada
+- Certo, não aviso mais quando {aplicacao} estiver fora do ar.
+
+### aviso_mantido
+- Esse eu continuo avisando, porque pode ser grave.
+
+### aviso_tomada
+- O servidor está fora da tomada desde {desde}.
+
+### aviso_tomada_bateria
+- O servidor está fora da tomada desde {desde}. A bateria está em {bateria}.
+
+### aviso_tomada_voltou
+- O servidor voltou para a tomada, depois de {tempo}.
+
+### aviso_bateria
+- A bateria do servidor está em {valor} e ele continua fora da tomada.
+
+### aviso_limite
+- {medida} do servidor em {valor}, desde {desde}.
+
+### aviso_aplicacao
+- {aplicacao} está fora do ar desde {desde}.
+
+### aviso_aplicacao_voltou
+- {aplicacao} voltou, depois de {tempo} fora do ar.
+
+### aviso_backup
+- O backup está atrasado: o último tem {valor}.
+
+### aviso_backup_voltou
+- O backup está em dia de novo.
+
+### aviso_senha
+- Erraram a senha {quantidade} vezes na última hora. Foi você?
+
+### aviso_diferente
+- {medida} do servidor em {valor}. Nesse horário costuma ficar em {normal}.
+
+### aviso_normal
+- {medida} do servidor voltou ao normal: {valor}.
 
 ### conta_tranquila
 - Nada estranho. A última entrada foi {quando}.

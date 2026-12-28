@@ -14,6 +14,9 @@ x-core: &core
     ASSISTANT_CLIENT_SECRET: ${ASSISTANT_CLIENT_SECRET:-}
     ASSISTANT_SPEECH_FILE: ${ASSISTANT_SPEECH:+/speech.md}
     ASSISTANT_TIME_ZONE: ${ASSISTANT_TIME_ZONE:-America/Sao_Paulo}
+  env_file:
+    - path: alerts.env
+      required: false
   volumes:
     - ${ASSISTANT_SPEECH:-/dev/null}:/speech.md:ro
   extra_hosts:
