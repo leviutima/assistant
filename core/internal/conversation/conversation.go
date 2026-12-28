@@ -126,6 +126,13 @@ type EventCount struct {
 	Last  *time.Time
 }
 
+type EventTotal struct {
+	Service string
+	Type    string
+	Total   int
+	First   time.Time
+}
+
 type Store interface {
 	Registered(ctx context.Context) ([]Registered, error)
 
@@ -150,6 +157,7 @@ type Store interface {
 	MarkUndone(ctx context.Context, id string, at time.Time) error
 
 	CountEvents(ctx context.Context, service, kind string, since time.Time) (EventCount, error)
+	EventTotals(ctx context.Context) ([]EventTotal, error)
 }
 
 type Services interface {

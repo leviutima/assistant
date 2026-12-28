@@ -156,6 +156,15 @@ func (c *Conversation) CountEvents(ctx context.Context, service, kind string, si
 	return found, err
 }
 
+func (c *Conversation) EventTotals(ctx context.Context) ([]conversation.EventTotal, error) {
+	rows, err := c.pool.Query(ctx, `
+		SELECT service, type, count(*), min(at) FROM events GROUP BY service, type ORDER BY service, count(*) DESC, type`)
+	if err != nil {
+		return nil, err
+	}
+	return collect[conversation.EventTotal](rows)
+}
+
 func onePending(row pgx.Row) (*conversation.Pending, error) {
 	var id string
 	var expires time.Time
