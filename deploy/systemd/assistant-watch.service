@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Assistant and alert the phone
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=DEPLOY_USER
+ExecStart=/opt/assistant/watch.sh
+TimeoutStartSec=2min
