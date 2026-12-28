@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"assistant/internal/actions"
+	"assistant/internal/notices"
 	"assistant/internal/services"
 )
 
@@ -158,6 +159,14 @@ type Store interface {
 
 	CountEvents(ctx context.Context, service, kind string, since time.Time) (EventCount, error)
 	EventTotals(ctx context.Context) ([]EventTotal, error)
+}
+
+type Notices interface {
+	Watches() []notices.Told
+	Recent(ctx context.Context) ([]notices.Told, error)
+	Accept(ctx context.Context) (notices.Acceptance, error)
+	Levels(ctx context.Context) ([]notices.Level, error)
+	ForgetLevel(ctx context.Context, id string) (bool, error)
 }
 
 type Services interface {
