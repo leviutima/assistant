@@ -121,11 +121,21 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - o que você consegue fazer
 - o que dá para fazer aqui
 
+### quem_e_voce
+- quem é você
+- qual é o seu nome
+- qual seu nome
+- como você se chama
+
 ## Responder
 
 ### saudacao
 - Oi! O que vamos resolver?
 - Olá! Do que você precisa?
+
+### quem_eu_sou
+- Sou o {nome}. Acompanho os seus serviços e faço o que você pedir neles.
+- {nome}. Fico de olho nos seus serviços e resolvo o que der por aqui.
 
 ### feito
 - Pronto.

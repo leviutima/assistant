@@ -396,3 +396,15 @@ func TestSaysSoWhenTheAnswerWasLost(t *testing.T) {
 	}
 	w.called()
 }
+
+func TestAnswersToItsName(t *testing.T) {
+	w := newWorld(t)
+	w.say("Argos, como está meu dia?")
+	w.called("day.show")
+	if said := last(w.say("qual é o seu nome?")).Text; !strings.Contains(said, "Argos") {
+		t.Fatalf("got %q", said)
+	}
+	if reply := w.say("Argos"); last(reply).Situation != "saudacao" {
+		t.Fatalf("got %+v", last(reply))
+	}
+}
