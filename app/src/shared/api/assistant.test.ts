@@ -19,6 +19,7 @@ function assistant(...answers: [number, unknown][]) {
     subject: new Assistant({
       url: 'https://assistant.example/',
       fetch,
+      fetchBytes: fetch,
       tokens: { accessToken, discard },
     }),
     fetch,
@@ -59,6 +60,32 @@ describe('Assistant', () => {
     const conflict = assistant([409, { error: 'computer_offline' }]);
     await expect(conflict.subject.delete('/x')).rejects.toEqual(
       new ApiError(409, 'computer_offline'),
+    );
+  });
+
+  it('sends a recording and brings a speech', async () => {
+    const { subject, fetch } = assistant([200, { text: 'oi' }], [200, [1, 2]]);
+    const audio = new Uint8Array([1, 2, 3]);
+    await expect(
+      subject.upload(
+        '/voice/hear',
+        audio,
+        'audio/mp4',
+        z.object({ text: z.string() }),
+      ),
+    ).resolves.toEqual({ text: 'oi' });
+    expect(fetch.mock.calls[0]![1]).toMatchObject({
+      body: audio,
+      headers: { 'Content-Type': 'audio/mp4' },
+    });
+    const speech = await subject.download('/voice/speak', { text: 'oi' });
+    expect(new TextDecoder().decode(speech)).toBe('[1,2]');
+  });
+
+  it('keeps the reason when the voice is off', async () => {
+    const { subject } = assistant([503, { error: 'voice_off' }]);
+    await expect(subject.download('/voice/speak', {})).rejects.toEqual(
+      new ApiError(503, 'voice_off'),
     );
   });
 });
