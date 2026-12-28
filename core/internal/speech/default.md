@@ -19,6 +19,12 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - pc: computador
 - blz: beleza
 - dnv: de novo
+- tava: estava
+- server: servidor
+- agr: agora
+- mt: muito
+- tb: também
+- q: que
 
 ## Entender
 
@@ -29,6 +35,8 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - boa tarde
 - boa noite
 - e aí
+- opa
+- eae
 
 ### aprovar
 - pode
@@ -38,12 +46,16 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - beleza
 - pode ir
 - bora
+- pode sim
+- bora fazer
 
 ### recusar
 - não
 - cancela
 - deixa para lá
 - deixa quieto
+- melhor não
+- não quero
 
 ### elogio
 - obrigado
@@ -69,6 +81,9 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - desfaz
 - desfaz isso
 - volta como estava
+- desfaz o que você fez
+- não era isso volta
+- volta isso
 
 ### parar
 - para
@@ -87,6 +102,8 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 
 ### entradas_na_conta
 - quem entrou hoje
+- quem entrou na minha conta
+- alguém entrou na minha conta
 - alguém tentou entrar na minha conta
 
 ### avisar_quando
@@ -101,6 +118,8 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 ### ajuda
 - me ajuda
 - o que você sabe fazer
+- o que você consegue fazer
+- o que dá para fazer aqui
 
 ## Responder
 
