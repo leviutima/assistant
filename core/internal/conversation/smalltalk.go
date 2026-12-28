@@ -31,12 +31,14 @@ var builtin = map[string]bool{
 	"saudacao": true, "elogio": true, "nao_gostei": true, "mais_opcoes": true, "desfazer": true, "nao_entendi": true,
 	"por_que": true, "onde_paramos": true, "entradas_na_conta": true, "avisar_quando": true,
 	"o_que_aprendeu": true, "esquecer": true, "ajuda": true, "quem_e_voce": true,
+	"o_que_sabe_de_mim": true,
 }
 
 var builtinTitles = map[string]string{
 	"desfazer": "Desfazer a última ação", "entradas_na_conta": "Ver as entradas na conta",
 	"o_que_aprendeu": "Ver o que aprendi", "esquecer": "Esquecer a última frase", "ajuda": "Ver o que sei fazer",
-	"onde_paramos": "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
+	"o_que_sabe_de_mim": "Contar o que sei de você",
+	"onde_paramos":      "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
 }
 
 func (t *turn) converse(ctx context.Context, match phrases.Match) error {
@@ -59,6 +61,8 @@ func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 		return t.listLearned(ctx)
 	case "esquecer":
 		return t.forgetLast(ctx)
+	case "o_que_sabe_de_mim":
+		return t.aboutTheOwner(ctx)
 	case "quem_e_voce":
 		return t.say(ctx, "quem_eu_sou", map[string]string{"nome": name}, Card{})
 	}
