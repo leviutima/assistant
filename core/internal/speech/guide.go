@@ -13,6 +13,7 @@ type Guide struct {
 	Abbreviations map[string]string
 	Requests      map[string][]string
 	Answers       map[string][]string
+	Sounds        map[string]string
 }
 
 const (
@@ -20,6 +21,7 @@ const (
 	sectionAbbreviations = "Abreviações"
 	sectionRequests      = "Entender"
 	sectionAnswers       = "Responder"
+	sectionSounds        = "Pronúncias"
 )
 
 var (
@@ -29,7 +31,7 @@ var (
 )
 
 func Parse(text string) (Guide, error) {
-	guide := Guide{Abbreviations: map[string]string{}, Requests: map[string][]string{}, Answers: map[string][]string{}}
+	guide := Guide{Abbreviations: map[string]string{}, Requests: map[string][]string{}, Answers: map[string][]string{}, Sounds: map[string]string{}}
 	var problems []error
 	var section, group string
 	for number, line := range strings.Split(strings.TrimPrefix(text, "\ufeff"), "\n") {
@@ -67,6 +69,14 @@ func Parse(text string) (Guide, error) {
 					continue
 				}
 				guide.Abbreviations[short] = long
+			case sectionSounds:
+				word, sound, found := strings.Cut(item, ":")
+				word, sound = strings.ToLower(strings.TrimSpace(word)), strings.TrimSpace(sound)
+				if _, repeated := guide.Sounds[word]; !found || word == "" || sound == "" || repeated {
+					fail("a pronunciation must be written once, as word: sound")
+					continue
+				}
+				guide.Sounds[word] = sound
 			case sectionRequests, sectionAnswers:
 				if group == "" {
 					fail("%q is outside a group", item)

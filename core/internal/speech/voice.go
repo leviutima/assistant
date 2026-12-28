@@ -12,6 +12,7 @@ var defaultText string
 
 type Voice struct {
 	Abbreviations map[string]string
+	Sounds        map[string]string
 	own           Guide
 	standard      Guide
 }
@@ -21,8 +22,9 @@ func NewVoice(own Guide) (*Voice, error) {
 	if err != nil {
 		return nil, err
 	}
-	voice := &Voice{Abbreviations: maps.Clone(standard.Abbreviations), own: own, standard: standard}
+	voice := &Voice{Abbreviations: maps.Clone(standard.Abbreviations), Sounds: maps.Clone(standard.Sounds), own: own, standard: standard}
 	maps.Copy(voice.Abbreviations, own.Abbreviations)
+	maps.Copy(voice.Sounds, own.Sounds)
 	return voice, nil
 }
 
