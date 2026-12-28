@@ -164,6 +164,7 @@ type Store interface {
 type Notices interface {
 	Watches() []notices.Told
 	Recent(ctx context.Context) ([]notices.Told, error)
+	Measured(ctx context.Context, measure string) (notices.Reading, error)
 	Accept(ctx context.Context) (notices.Acceptance, error)
 	Levels(ctx context.Context) ([]notices.Level, error)
 	ForgetLevel(ctx context.Context, id string) (bool, error)

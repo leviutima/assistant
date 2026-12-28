@@ -60,3 +60,33 @@ func told(found []notices.Told) []actions.Item {
 	}
 	return items
 }
+
+func (t *turn) serverMeasure(ctx context.Context, request string) error {
+	if request == "temperatura_servidor" {
+		heat, err := t.notices.Measured(ctx, "temperature")
+		if err != nil {
+			return err
+		}
+		return t.measured(ctx, "temperatura_do_servidor", heat)
+	}
+	level, err := t.notices.Measured(ctx, "battery.level")
+	if err != nil {
+		return err
+	}
+	charging, err := t.notices.Measured(ctx, "battery.charging")
+	if err != nil {
+		return err
+	}
+	if charging.Known && charging.Value < 1 {
+		return t.measured(ctx, "bateria_fora_da_tomada", level)
+	}
+	return t.measured(ctx, "bateria_na_tomada", level)
+}
+
+func (t *turn) measured(ctx context.Context, situation string, reading notices.Reading) error {
+	t.service = reading.Service
+	if !reading.Known {
+		return t.say(ctx, "sem_medida", nil, Card{})
+	}
+	return t.say(ctx, situation, map[string]string{"valor": reading.Text}, Card{})
+}
