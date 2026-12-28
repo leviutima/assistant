@@ -50,8 +50,8 @@ Cada serviço envia um cadastro e, depois, o que acontece. Ligar um serviço nov
 
 - eventos que pode enviar, com um nome legível;
 - medidas que pode enviar, com unidade;
-- ações que sabe fazer: parâmetros, risco, como desfazer e frases de exemplo;
-- consultas que sabe responder, com frases de exemplo e o modelo da resposta.
+- ações que sabe fazer: parâmetros, risco, como desfazer e frases de exemplo (etapa 2);
+- consultas que sabe responder, com frases de exemplo e o modelo da resposta (etapa 2).
 
 **Eventos** (`POST /v1/events`, em lotes): identificador, tipo, momento e dados. O mesmo identificador enviado duas vezes conta uma vez só.
 
@@ -70,7 +70,7 @@ Se o assistente estiver fora do ar, o serviço continua funcionando e reenvia de
 | Life Hub | Tarefas, hábitos e metas | Criar, editar, adiar, concluir e apagar |
 | Gatehouse | Os eventos de auditoria que já existem | Na primeira versão, só consulta |
 
-O Gatehouse envia os eventos em segundo plano, a partir da tabela de auditoria. Cada mudança no Gatehouse e no Life Hub é feita no repositório deles.
+O Gatehouse envia os eventos em segundo plano, a partir da tabela de auditoria, sem nomes, endereços de rede nem navegador. Assim, apagar ou anonimizar uma pessoa lá não deixa o nome dela aqui. Cada mudança no Gatehouse e no Life Hub é feita no repositório deles.
 
 Os impulsos do Life Hub não são enviados até o dono ligar essa opção. Quando ligada, eles nunca aparecem em notificação e só são falados quando o dono pergunta.
 
@@ -100,6 +100,17 @@ Procura duas coisas: um evento que se repete perto da mesma hora e um evento que
 3. Datas, horas, números e nomes de itens são lidos por regras.
 4. Se a melhor opção for fraca, ou se duas empatarem, ele pergunta e mostra as opções.
 5. A escolha vira um exemplo novo.
+
+### Arquivo de fala
+
+Um arquivo em Markdown dá ao assistente o ponto de partida da conversa: regras de tom, abreviações, exemplos do que o dono costuma dizer e várias respostas para cada situação. Ele foi montado a partir das conversas do dono sobre os projetos.
+
+- É pessoal, fica só no servidor e no computador do dono e nunca entra no repositório. O repositório tem um modelo neutro.
+- O comando `assistant speech <arquivo>` aponta frases repetidas em pedidos diferentes, respostas com lacunas diferentes e nomes inválidos.
+- O que o assistente aprende depois fica no banco e vale mais do que o arquivo.
+- As frases de exemplo dos serviços e as do arquivo formam o conhecimento inicial.
+
+### Pedidos compostos
 
 Um pedido pode juntar várias ações. Uma frase ensinada pode apontar para uma lista de ações.
 
