@@ -36,6 +36,7 @@ type knowledge struct {
 	order   []string
 	answers map[string][]string
 	titles  map[string]string
+	events  map[string]string
 	matcher *phrases.Matcher
 }
 
@@ -48,9 +49,12 @@ func (e *Engine) learnFrom(ctx context.Context, now time.Time) (*knowledge, erro
 	if err != nil {
 		return nil, err
 	}
-	know := &knowledge{skills: map[string]known{}, answers: map[string][]string{}, titles: map[string]string{}}
+	know := &knowledge{skills: map[string]known{}, answers: map[string][]string{}, titles: map[string]string{}, events: map[string]string{}}
 	for _, service := range registered {
 		know.titles[service.Name] = service.Definition.Title
+		for _, event := range service.Definition.Events {
+			know.events[service.Name+" "+event.Type] = event.Title
+		}
 		for situation, answers := range service.Definition.Answers {
 			know.answers[situation] = append(know.answers[situation], answers...)
 		}
