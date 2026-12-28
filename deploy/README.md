@@ -1,0 +1,37 @@
+# Deploy
+
+The assistant runs on the same server as Gatehouse and Life Hub and is reached only through Tailscale.
+
+## How a version gets there
+
+1. A pull request from `staging` to `main` is merged.
+2. The release workflow runs CI, builds the image and, only when everything passed, points the `production` tag to it.
+3. The server looks for that tag every minute and runs `deploy.sh`: it saves a copy of the database, starts the new copy next to the old one, waits for it to be healthy and only then stops the old one.
+
+The new copy updates the database when it starts, while the old one is still serving. So a migration must never remove or rename something the previous version uses.
+
+## First install
+
+1. Copy this folder to `/opt/assistant`, create `.env` from `.env.example` and run `chmod 600 .env`.
+2. Copy `alerts.env` from `/opt/gatehouse` to receive the alerts.
+3. In Gatehouse, create one confidential client for each service, with only the client credentials grant: `life-hub-events` in the realm `life-hub` and `gatehouse-events` in `master`.
+4. The containers talk to each other through the host. Let the network of the assistant reach Gatehouse, and the networks of Life Hub and Gatehouse reach the assistant:
+
+   ```sh
+   ufw allow from 172.30.92.0/24 to any port 443 proto tcp
+   ufw allow from 172.30.91.0/24 to any port 8445 proto tcp
+   ufw allow from "$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' gatehouse-production_default)" to any port 8445 proto tcp
+   ```
+
+5. Add the site from `Caddyfile.example` to the Caddyfile and reload Caddy.
+6. Copy `systemd/` to `/etc/systemd/system`, replace `DEPLOY_USER` with the user that runs Docker and enable `assistant-deploy.timer`, `assistant-watch.timer` and `assistant-backup.timer`.
+7. Set the address and the secret of each client in the `.env` of Life Hub and of Gatehouse, and start them again.
+
+## Backup
+
+`backup.sh` runs as root every hour and keeps one encrypted copy per day in `/var/backups/assistant`, the last 30. When `ASSISTANT_BACKUP_TO` is set it also sends each copy to that computer through Taildrop, waiting for it to be on.
+
+```sh
+age -d -i private-key.txt assistant-2026-12-28.dump.age > assistant.dump
+docker compose exec -T postgres pg_restore -U assistant -d assistant --clean --if-exists < assistant.dump
+```
