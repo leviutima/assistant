@@ -205,6 +205,9 @@ func TestARiskyActionNeedsTheTouch(t *testing.T) {
 	reply := w.say("desliga o computador")
 	w.expect(reply, "Posso desligar o computador?")
 	confirmation := last(reply).Card.Confirmation
+	if last(reply).Card.Service != "casa" {
+		t.Fatalf("got %+v", last(reply).Card)
+	}
 	for _, text := range []string{"sim", "pode", "confirmar"} {
 		w.say(text)
 	}

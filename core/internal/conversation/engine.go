@@ -34,6 +34,7 @@ type turn struct {
 	now      time.Time
 	replyTo  *string
 	reason   string
+	service  string
 	previous []Message
 	messages []Message
 }
@@ -181,6 +182,7 @@ func (t *turn) say(ctx context.Context, situation string, values map[string]stri
 		previous[index] = message.Text
 	}
 	ready := t.readable(values)
+	card.Service = t.service
 	text, found := t.voice.Say(situation, ready, previous, t.know.answers[situation]...)
 	if !found {
 		t.logger.Warn("no answer for this situation", "situation", situation)
@@ -386,6 +388,7 @@ func (t *turn) askConfirmation(ctx context.Context, order Order, result *actions
 	}
 	card := Card{Confirmation: t.confirmation(pending)}
 	skill := t.know.skills[order.Request].skill
+	t.service = order.Service
 	if result != nil {
 		card.Items = result.Items
 		return t.say(ctx, result.Situation, result.Values, card)
@@ -405,6 +408,7 @@ func (t *turn) perform(ctx context.Context, order Order, confirmed bool, others 
 	if !reachable || found.service != order.Service || found.skill.Name != order.Skill {
 		return t.say(ctx, "servico_fora", map[string]string{"servico": t.know.titles[order.Service]}, Card{})
 	}
+	t.service = found.service
 	t.reason = `você disse "` + order.Said + `", e para mim isso é "` + lower(found.skill.Title) + `"`
 	call := actions.Call{
 		RequestID: ids.New(), Values: order.Values, Confirmed: confirmed,

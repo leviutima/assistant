@@ -97,6 +97,7 @@ func (t *turn) remember(ctx context.Context, request string) error {
 }
 
 func (t *turn) accounts(ctx context.Context) error {
+	t.service = accounts
 	failures, err := t.store.CountEvents(ctx, accounts, "sign_in_failed", t.now.Add(-accountsWindow))
 	if err != nil {
 		return err

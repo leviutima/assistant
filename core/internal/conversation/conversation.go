@@ -44,6 +44,7 @@ type Card struct {
 	Question     *Question      `json:"question,omitempty"`
 	Confirmation *Confirmation  `json:"confirmation,omitempty"`
 	Undo         string         `json:"undo,omitempty"`
+	Service      string         `json:"service,omitempty"`
 }
 
 type Message struct {
