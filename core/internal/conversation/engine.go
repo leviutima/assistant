@@ -204,13 +204,16 @@ func (t *turn) hear(ctx context.Context, text string) error {
 	if err != nil {
 		return err
 	}
-	text = withoutName(text)
+	text = withoutName(text, t.voice)
 	parts := t.know.understand(text)
 	if pending != nil {
 		handled, err := t.followUp(ctx, *pending, parts, text)
 		if handled || err != nil {
 			return err
 		}
+	}
+	if pending == nil && greetsWithAQuestion(parts, text) {
+		return t.say(ctx, "saudacao", nil, Card{})
 	}
 	for index, matches := range parts {
 		if index > 0 {
