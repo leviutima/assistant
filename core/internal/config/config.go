@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"assistant/internal/actions"
+	"assistant/internal/delivery"
 	"assistant/internal/identity"
 )
 
@@ -25,7 +26,13 @@ type Config struct {
 
 	NotificationAddress string
 	NotificationTopic   string
+
+	Places          delivery.Places
+	ListenerAddress string
+	SpeakerAddress  string
 }
+
+const appClient = "assistant-app"
 
 var serviceName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
@@ -103,6 +110,25 @@ func Load(get func(string) string) (Config, error) {
 	}
 	if !validIssuer(config.NotificationAddress) {
 		fail("NTFY_URL", "must be an address without a final /")
+	}
+	config.Places = delivery.Places{Update: get("ASSISTANT_UPDATE_DIR"), App: get("ASSISTANT_APP_DIR"), Public: get("ASSISTANT_PUBLIC_URL")}
+	for _, owner := range config.Access.Owners {
+		if owner.ClientID == appClient {
+			config.Places.Issuer = owner.Issuer
+		}
+	}
+	config.ListenerAddress, config.SpeakerAddress = get("ASSISTANT_LISTENER_URL"), get("ASSISTANT_SPEAKER_URL")
+	for _, address := range []struct{ key, value string }{
+		{"ASSISTANT_PUBLIC_URL", config.Places.Public},
+		{"ASSISTANT_LISTENER_URL", config.ListenerAddress},
+		{"ASSISTANT_SPEAKER_URL", config.SpeakerAddress},
+	} {
+		if address.value != "" && !validIssuer(address.value) {
+			fail(address.key, "must be an address without a final /")
+		}
+	}
+	if config.Places.Public != "" && config.Places.Issuer == "" {
+		fail("ASSISTANT_OWNERS", "must have an account of "+appClient+" when ASSISTANT_PUBLIC_URL is set")
 	}
 	config.SpeechFile = get("ASSISTANT_SPEECH_FILE")
 	zone := get("ASSISTANT_TIME_ZONE")

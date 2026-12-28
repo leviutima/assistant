@@ -35,6 +35,7 @@ export interface ConversationState {
   failure: Failure | null;
   hasMore: boolean;
   heard: number;
+  aloud: boolean;
 }
 
 const EMPTY: ConversationState = {
@@ -47,6 +48,7 @@ const EMPTY: ConversationState = {
   failure: null,
   hasMore: false,
   heard: 0,
+  aloud: false,
 };
 
 export class ConversationStore {
@@ -99,8 +101,12 @@ export class ConversationStore {
     }
   }
 
-  say(text: string): Promise<void> {
+  say(text: string, aloud = false): Promise<void> {
+    if (this.state.sending !== null) {
+      return Promise.resolve();
+    }
     const id = this.createId();
+    this.publish({ aloud });
     return this.run(text.trim(), true, () => this.api.say(id, text.trim()));
   }
 

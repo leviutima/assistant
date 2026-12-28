@@ -22,6 +22,7 @@ private const val LONGEST_STEP = 0.05f
 private const val SHORTEST_FRAME = 14_000_000L
 private const val SETTLE_SPEED = 6f
 private const val COLOR_SPEED = 4f
+private const val VOLUME_SPEED = 18f
 
 private class Motion(val swell: Float, val size: Float, val twist: Float, val turn: Float)
 
@@ -31,6 +32,8 @@ class SphereView(context: Context, appContext: AppContext) : ExpoView(context, a
   private val density = resources.displayMetrics.density
   private val choreographer = Choreographer.getInstance()
   private var mode = "idle"
+  private var level = -1f
+  private var volume = 0f
   private var ink = Color.WHITE
   private var tone = Color.WHITE
   private val shown = floatArrayOf(255f, 255f, 255f)
@@ -73,6 +76,10 @@ class SphereView(context: Context, appContext: AppContext) : ExpoView(context, a
   fun setMode(value: String) {
     mode = value
     refresh()
+  }
+
+  fun setLevel(value: Float) {
+    level = value
   }
 
   fun setInk(value: Int) {
@@ -121,7 +128,7 @@ class SphereView(context: Context, appContext: AppContext) : ExpoView(context, a
   }
 
   private fun motion(): Motion {
-    val beat = abs(sin(time * 5.1f) * sin(time * 2.3f + 1))
+    val beat = if (level < 0f) abs(sin(time * 5.1f) * sin(time * 2.3f + 1)) else volume
     return when (mode) {
       "listen" -> Motion(0.1f + 0.2f * beat, 0.84f, 0f, 0.4f)
       "think" -> Motion(0.06f, 0.62f, 2.6f, 1.7f)
@@ -132,6 +139,7 @@ class SphereView(context: Context, appContext: AppContext) : ExpoView(context, a
   }
 
   private fun advance(step: Float) {
+    volume += (max(0f, level) - volume) * min(1f, step * VOLUME_SPEED)
     val goal = motion()
     val pace = min(1f, step * SETTLE_SPEED)
     time += step

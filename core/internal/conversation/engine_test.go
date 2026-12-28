@@ -461,3 +461,15 @@ func TestTalksAboutTheNotices(t *testing.T) {
 		}
 	}
 }
+
+func TestSaysWhatItCannotDoYet(t *testing.T) {
+	w := newWorld(t)
+	for text, situation := range map[string]string{
+		"Reinicia o Gatehouse.": "ainda_nao_sei", "reinicia o life hub pra mim": "ainda_nao_sei", "quando o servidor foi ligado?": "ainda_nao_sei",
+		"apaga a tarefa da oficina": "ainda_nao_sei", "até amanhã": "despedida",
+	} {
+		if got := last(w.say(text)).Situation; got != situation {
+			t.Errorf("%q: got %q", text, got)
+		}
+	}
+}

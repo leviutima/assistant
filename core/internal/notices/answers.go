@@ -31,6 +31,22 @@ type Acceptance struct {
 	Values  map[string]string
 }
 
+type Reading struct {
+	Service string
+	Value   float64
+	Text    string
+	Known   bool
+}
+
+func (w *Watcher) Measured(ctx context.Context, measure string) (Reading, error) {
+	samples, err := w.store.Samples(ctx, []string{measure}, w.now().Add(-freshness))
+	if err != nil || len(samples) == 0 {
+		return Reading{}, err
+	}
+	latest := samples[len(samples)-1]
+	return Reading{Service: latest.Service, Value: latest.Value, Text: written(measure, latest.Value), Known: true}, nil
+}
+
 func (w *Watcher) Watches() []Told {
 	var found []Told
 	for _, rule := range append(append([]Rule{}, rules...), signInRule()) {

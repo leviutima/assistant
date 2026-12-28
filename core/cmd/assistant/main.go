@@ -17,11 +17,13 @@ import (
 	"assistant/internal/actions"
 	"assistant/internal/config"
 	"assistant/internal/conversation"
+	"assistant/internal/delivery"
 	"assistant/internal/httpapi"
 	"assistant/internal/identity"
 	"assistant/internal/notices"
 	"assistant/internal/postgres"
 	"assistant/internal/speech"
+	spoken "assistant/internal/voice"
 )
 
 const (
@@ -29,6 +31,8 @@ const (
 	serviceTimeout = 5 * time.Second
 
 	notificationTimeout = 10 * time.Second
+	hearingTimeout      = 30 * time.Second
+	speakingTimeout     = 20 * time.Second
 )
 
 func main() {
@@ -79,13 +83,23 @@ func serve(ctx context.Context) error {
 	client := actions.NewClient(settings.Addresses, settings.Client, &http.Client{Timeout: serviceTimeout}, time.Now)
 	watcher := notices.New(postgres.NewNotices(pool), pusher(settings, logger), settings.Location, time.Now, logger)
 	engine := conversation.NewEngine(postgres.NewConversation(pool), client, watcher, voice, settings.Location, time.Now, logger)
-	api := httpapi.New(settings.Access, verifier, history, engine, time.Now, logger)
+	update, err := delivery.ReadUpdate(settings.Places)
+	if err != nil {
+		logger.Error("the app update cannot be offered", "error", err)
+	}
+	api := httpapi.New(httpapi.Parts{
+		Access: settings.Access, Verifier: verifier, History: history, Conversation: engine,
+		Delivery: httpapi.Delivery{Update: update, Releases: delivery.NewReleases(settings.Places.App)},
+		Listener: spoken.NewListener(settings.ListenerAddress, &http.Client{Timeout: hearingTimeout}),
+		Speaker:  spoken.NewSpeaker(settings.SpeakerAddress, &http.Client{Timeout: speakingTimeout}, voice.Sounds),
+		Now:      time.Now, Logger: logger,
+	})
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(settings.Port),
 		Handler:           api,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      60 * time.Second,
+		WriteTimeout:      10 * time.Minute,
 		IdleTimeout:       2 * time.Minute,
 	}
 	listener, err := net.Listen("tcp", server.Addr)

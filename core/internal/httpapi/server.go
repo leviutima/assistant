@@ -26,6 +26,9 @@ type Server struct {
 	verifier     TokenVerifier
 	history      *postgres.History
 	conversation *conversation.Engine
+	delivery     Delivery
+	listener     Listener
+	speaker      Speaker
 	now          func() time.Time
 	logger       *slog.Logger
 	draining     atomic.Bool
@@ -42,8 +45,24 @@ type problem struct {
 
 func (p problem) Error() string { return p.Message }
 
-func New(access identity.Access, verifier TokenVerifier, history *postgres.History, engine *conversation.Engine, now func() time.Time, logger *slog.Logger) *Server {
-	server := &Server{access: access, verifier: verifier, history: history, conversation: engine, now: now, logger: logger, mux: http.NewServeMux()}
+type Parts struct {
+	Access       identity.Access
+	Verifier     TokenVerifier
+	History      *postgres.History
+	Conversation *conversation.Engine
+	Delivery     Delivery
+	Listener     Listener
+	Speaker      Speaker
+	Now          func() time.Time
+	Logger       *slog.Logger
+}
+
+func New(parts Parts) *Server {
+	server := &Server{
+		access: parts.Access, verifier: parts.Verifier, history: parts.History, conversation: parts.Conversation,
+		delivery: parts.Delivery, listener: parts.Listener, speaker: parts.Speaker, now: parts.Now, logger: parts.Logger,
+		mux: http.NewServeMux(),
+	}
 	server.mux.HandleFunc("GET /health/live", server.live)
 	server.mux.HandleFunc("GET /health/ready", server.ready)
 	server.mux.HandleFunc("PUT /v1/services/{name}", server.serviceOnly(server.register))
@@ -59,6 +78,12 @@ func New(access identity.Access, verifier TokenVerifier, history *postgres.Histo
 	server.mux.HandleFunc("POST /v1/conversation/questions/{id}/confirm", server.ownerOnly(server.confirm))
 	server.mux.HandleFunc("POST /v1/conversation/questions/{id}/dismiss", server.ownerOnly(server.dismiss))
 	server.mux.HandleFunc("POST /v1/conversation/actions/{id}/undo", server.ownerOnly(server.undo))
+	server.mux.HandleFunc("POST /v1/voice/hear", server.ownerOnly(server.hear))
+	server.mux.HandleFunc("POST /v1/voice/speak", server.ownerOnly(server.speak))
+	server.mux.HandleFunc("GET /app/update", server.readUpdate)
+	server.mux.HandleFunc("GET /app/update/files/{hash}", server.readUpdateFile)
+	server.mux.HandleFunc("GET /app/release", server.readRelease)
+	server.mux.HandleFunc("GET /app/release/{code}/argos.apk", server.readReleaseFile)
 	server.mux.HandleFunc("GET /v1/learned", server.ownerOnly(server.listLearned))
 	server.mux.HandleFunc("DELETE /v1/learned/{id}", server.ownerOnly(server.forgetLearned))
 	return server

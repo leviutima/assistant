@@ -14,11 +14,18 @@ x-core: &core
     ASSISTANT_CLIENT_SECRET: ${ASSISTANT_CLIENT_SECRET:-}
     ASSISTANT_SPEECH_FILE: ${ASSISTANT_SPEECH:+/speech.md}
     ASSISTANT_TIME_ZONE: ${ASSISTANT_TIME_ZONE:-America/Sao_Paulo}
+    ASSISTANT_PUBLIC_URL: ${ASSISTANT_PUBLIC_URL:-}
+    ASSISTANT_APP_DIR: /app
+    ASSISTANT_LISTENER_URL: http://listener:8080
+    ASSISTANT_SPEAKER_URL: http://speaker:9300
+  user: "1000:1000"
+  networks: [default, voice]
   env_file:
     - path: alerts.env
       required: false
   volumes:
     - ${ASSISTANT_SPEECH:-/dev/null}:/speech.md:ro
+    - ./app:/app:ro
   extra_hosts:
     - "${GATEHOUSE_HOST:?set GATEHOUSE_HOST in .env}:host-gateway"
   depends_on:
@@ -36,6 +43,19 @@ x-core: &core
   security_opt: ["no-new-privileges:true"]
   mem_limit: 128m
   stop_grace_period: 30s
+  restart: unless-stopped
+
+x-voice: &voice
+  user: "1000:1000"
+  networks: [voice]
+  volumes:
+    - ./voice:/voice:ro
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 4
+  stop_grace_period: 5s
   restart: unless-stopped
 
 services:
@@ -56,6 +76,29 @@ services:
     stop_grace_period: 60s
     restart: unless-stopped
 
+  listener:
+    <<: *voice
+    image: ghcr.io/ggml-org/whisper.cpp@sha256:760fb8e435d72cbfc43aaaad1a2309b84b60ad0ef33fd29964ffd4f09318c05b
+    entrypoint: ["/app/build/bin/whisper-server"]
+    command: ["-m", "/voice/ggml-small-q5_1.bin", "-l", "pt", "-t", "4", "-nt", "--convert", "--host", "0.0.0.0", "--port", "8080"]
+    working_dir: /tmp
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 60s
+      start_interval: 1s
+    mem_limit: 800m
+
+  speaker:
+    <<: *voice
+    image: ${ASSISTANT_IMAGES:-ghcr.io/leviutima}/assistant-speaker:${TAG:?set TAG}
+    environment:
+      SPEAKER_VOICE: /voice/pt_BR-faber-medium.onnx
+      OMP_NUM_THREADS: 4
+    mem_limit: 512m
+
   core-blue:
     <<: *core
     ports: ["127.0.0.1:9201:9200"]
@@ -69,6 +112,9 @@ networks:
     ipam:
       config:
         - subnet: ${ASSISTANT_SUBNET:-172.30.92.0/24}
+
+  voice:
+    internal: true
 
 volumes:
   pgdata:

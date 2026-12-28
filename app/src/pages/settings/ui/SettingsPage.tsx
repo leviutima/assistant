@@ -7,6 +7,8 @@ import {
   learnedPhrases,
   type LearnedPhrase,
 } from '@/entities/conversation';
+import { UpdateNotice, VersionCard } from '@/features/app-update';
+import { VoiceCard } from '@/features/talk';
 import { session, useSession } from '@/shared/session';
 import {
   Alert,
@@ -62,6 +64,8 @@ export function SettingsPage() {
             Confira se o Tailscale está ligado e tente de novo.
           </Alert>
         )}
+        <UpdateNotice />
+        <VoiceCard />
         <Card>
           <View>
             <Text variant="heading" accessibilityRole="header">
@@ -105,6 +109,7 @@ export function SettingsPage() {
             Sair
           </Button>
         </Card>
+        <VersionCard />
       </ScrollView>
       <Dialog
         open={erasing}

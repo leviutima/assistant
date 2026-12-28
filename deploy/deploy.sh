@@ -22,6 +22,7 @@ fi
 if [ "$old" = blue ]; then new=green; else new=blue; fi
 echo "Active: ${old:-none}. Deploying $TAG to $new."
 
+mkdir -p app/releases voice
 if [ "${SKIP_PULL:-}" != 1 ]; then
   docker compose pull --quiet "core-$new"
 fi
@@ -53,3 +54,10 @@ if [ -n "$old" ]; then
   docker compose stop "core-$old"
 fi
 echo "$TAG is live on $new."
+
+if [ -f voice/ggml-small-q5_1.bin ]; then
+  if [ "${SKIP_PULL:-}" != 1 ]; then docker compose pull --quiet listener speaker || true; fi
+  docker compose up -d --no-deps --wait --wait-timeout 90 listener speaker || echo "The voice did not start. The conversation goes on by text."
+else
+  echo "No voice files: run ./fetch-voice.sh to turn the voice on."
+fi
