@@ -9,7 +9,7 @@ url=$(grep -E '^ASSISTANT_URL=' .env | tail -n 1 | cut -d= -f2-)
 
 if curl -fsS -m 10 -o /dev/null "$url/health/ready" 2>/dev/null; then
   if [ -f .watch/alerted ]; then
-    ./notify.sh "Tudo certo de novo" "O Assistente voltou a responder." 3 && rm -f .watch/alerted
+    ./notify.sh "Tudo certo de novo" "O Argos voltou a responder." 3 && rm -f .watch/alerted
   fi
   rm -f .watch/failures
   exit 0
@@ -19,5 +19,5 @@ failures=$(($(cat .watch/failures 2>/dev/null || echo 0) + 1))
 echo "$failures" > .watch/failures
 echo "Assistant failed $failures time(s)"
 if [ "$failures" -ge "$FAILURES_TO_ALERT" ] && [ ! -f .watch/alerted ]; then
-  ./notify.sh "Problema no Assistente" "O Assistente não está respondendo há $FAILURES_TO_ALERT minutos." 4 && touch .watch/alerted
+  ./notify.sh "Problema no Argos" "O Argos não está respondendo há $FAILURES_TO_ALERT minutos." 4 && touch .watch/alerted
 fi

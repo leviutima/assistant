@@ -21,10 +21,10 @@ if [ "$code" = 75 ]; then exit 0; fi
 echo "$tag" > .seen
 
 if [ "$code" != 0 ]; then
-  ./notify.sh "Deploy do Assistente falhou" "A versão ${tag:0:7} não entrou no ar. A anterior continua atendendo." 4 || true
+  ./notify.sh "Deploy do Argos falhou" "A versão ${tag:0:7} não entrou no ar. A anterior continua atendendo." 4 || true
   exit "$code"
 fi
-./notify.sh "Assistente atualizado" "A versão ${tag:0:7} está no ar." 3 || true
+./notify.sh "Argos atualizado" "A versão ${tag:0:7} está no ar." 3 || true
 
 for image in core; do
   docker images --format '{{.Tag}}' "$IMAGES/assistant-$image" |

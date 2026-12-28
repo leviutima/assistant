@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"assistant/internal/conversation"
 	"assistant/internal/identity"
 	"assistant/internal/postgres"
 )
@@ -21,13 +22,14 @@ type TokenVerifier interface {
 }
 
 type Server struct {
-	access   identity.Access
-	verifier TokenVerifier
-	history  *postgres.History
-	now      func() time.Time
-	logger   *slog.Logger
-	draining atomic.Bool
-	mux      *http.ServeMux
+	access       identity.Access
+	verifier     TokenVerifier
+	history      *postgres.History
+	conversation *conversation.Engine
+	now          func() time.Time
+	logger       *slog.Logger
+	draining     atomic.Bool
+	mux          *http.ServeMux
 }
 
 type handler func(w http.ResponseWriter, r *http.Request, caller identity.Caller) error
@@ -40,8 +42,8 @@ type problem struct {
 
 func (p problem) Error() string { return p.Message }
 
-func New(access identity.Access, verifier TokenVerifier, history *postgres.History, now func() time.Time, logger *slog.Logger) *Server {
-	server := &Server{access: access, verifier: verifier, history: history, now: now, logger: logger, mux: http.NewServeMux()}
+func New(access identity.Access, verifier TokenVerifier, history *postgres.History, engine *conversation.Engine, now func() time.Time, logger *slog.Logger) *Server {
+	server := &Server{access: access, verifier: verifier, history: history, conversation: engine, now: now, logger: logger, mux: http.NewServeMux()}
 	server.mux.HandleFunc("GET /health/live", server.live)
 	server.mux.HandleFunc("GET /health/ready", server.ready)
 	server.mux.HandleFunc("PUT /v1/services/{name}", server.serviceOnly(server.register))
@@ -50,6 +52,15 @@ func New(access identity.Access, verifier TokenVerifier, history *postgres.Histo
 	server.mux.HandleFunc("GET /v1/services", server.ownerOnly(server.listServices))
 	server.mux.HandleFunc("GET /v1/events", server.ownerOnly(server.listEvents))
 	server.mux.HandleFunc("GET /v1/measurements/hours", server.ownerOnly(server.listHours))
+	server.mux.HandleFunc("GET /v1/conversation", server.ownerOnly(server.readConversation))
+	server.mux.HandleFunc("DELETE /v1/conversation", server.ownerOnly(server.eraseConversation))
+	server.mux.HandleFunc("POST /v1/conversation/messages", server.ownerOnly(server.say))
+	server.mux.HandleFunc("POST /v1/conversation/questions/{id}/choose", server.ownerOnly(server.choose))
+	server.mux.HandleFunc("POST /v1/conversation/questions/{id}/confirm", server.ownerOnly(server.confirm))
+	server.mux.HandleFunc("POST /v1/conversation/questions/{id}/dismiss", server.ownerOnly(server.dismiss))
+	server.mux.HandleFunc("POST /v1/conversation/actions/{id}/undo", server.ownerOnly(server.undo))
+	server.mux.HandleFunc("GET /v1/learned", server.ownerOnly(server.listLearned))
+	server.mux.HandleFunc("DELETE /v1/learned/{id}", server.ownerOnly(server.forgetLearned))
 	return server
 }
 

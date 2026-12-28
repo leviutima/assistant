@@ -51,3 +51,29 @@ func TestRefusesAnUnsafeOrBrokenConfiguration(t *testing.T) {
 		}
 	}
 }
+
+func TestReadsHowToReachTheServices(t *testing.T) {
+	reachable := map[string]string{
+		"ASSISTANT_SERVICE_ADDRESSES": "life-hub=https://home.example:8444",
+		"ASSISTANT_CLIENT_ISSUER":     "https://id.example/realms/home",
+		"ASSISTANT_CLIENT_ID":         "assistant-core",
+		"ASSISTANT_CLIENT_SECRET":     "secret",
+	}
+	config, err := Load(environment(reachable))
+	if err != nil || config.Addresses["life-hub"] != "https://home.example:8444" || config.Location.String() != "America/Sao_Paulo" {
+		t.Fatalf("got %+v, %v", config, err)
+	}
+	for key, value := range map[string]string{
+		"ASSISTANT_CLIENT_SECRET": "", "ASSISTANT_SERVICE_ADDRESSES": "other=https://x.example", "ASSISTANT_TIME_ZONE": "Nowhere/City",
+	} {
+		changed := map[string]string{key: value}
+		for name, standard := range reachable {
+			if name != key {
+				changed[name] = standard
+			}
+		}
+		if _, err := Load(environment(changed)); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s=%q: got %v", key, value, err)
+		}
+	}
+}

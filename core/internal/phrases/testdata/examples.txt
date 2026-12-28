@@ -1,0 +1,47 @@
+aprovar|pode
+aprovar|sim
+aprovar|bora
+recusar|não
+recusar|deixa para lá
+recusar|cancela
+desfazer|desfaz isso
+desfazer|volta como estava
+resumo_do_dia|como está meu dia
+resumo_do_dia|o que tenho para hoje
+resumo_do_dia|quais são minhas tarefas de hoje
+o_que_falta|o que falta hoje
+o_que_falta|quanto falta
+o_que_falta|ainda tem coisa para fazer
+criar_tarefa|cria uma tarefa para {titulo}
+criar_tarefa|criar tarefa {titulo}
+criar_tarefa|anota {titulo}
+criar_tarefa|me lembra de {titulo}
+criar_tarefa|adiciona {titulo} nas tarefas
+concluir_tarefa|terminei {titulo}
+concluir_tarefa|já fiz {titulo}
+concluir_tarefa|marca {titulo} como feita
+adiar_tarefas|joga o que sobrou para {dia}
+adiar_tarefas|adia tudo para {dia}
+adiar_tarefas|passa as tarefas para {dia}
+adiar_tarefas|deixa {titulo} para {dia}
+marcar_habito|fiz {habito} hoje
+marcar_habito|marca o hábito {habito}
+ver_metas|como estão minhas metas
+ver_metas|quanto falta para {titulo}
+estado_servidor|como está o servidor
+estado_servidor|está tudo no ar
+estado_servidor|caiu alguma coisa
+estado_aplicacao|{aplicacao} está no ar
+estado_aplicacao|{aplicacao} caiu
+estado_aplicacao|como está o {aplicacao}
+estado_backup|quando foi o último backup
+estado_backup|o backup está em dia
+estado_computador|o computador está ligado
+ligar_computador|liga o computador
+desligar_computador|desliga o computador
+desligar_computador|estou saindo, desliga o computador
+reiniciar_computador|reinicia o computador
+entradas_na_conta|alguém tentou entrar na minha conta
+entradas_na_conta|quem entrou hoje
+o_que_aprendeu|o que você aprendeu
+ajuda|o que você sabe fazer

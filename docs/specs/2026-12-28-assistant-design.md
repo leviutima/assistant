@@ -1,6 +1,6 @@
-# Assistente: desenho
+# Argos: desenho
 
-O nome é provisório.
+O nome é Argos. Os identificadores técnicos (repositório, clients e pastas) continuam como `assistant`.
 
 ## Objetivo
 
@@ -50,14 +50,16 @@ Cada serviço envia um cadastro e, depois, o que acontece. Ligar um serviço nov
 
 - eventos que pode enviar, com um nome legível;
 - medidas que pode enviar, com unidade;
-- ações que sabe fazer: parâmetros, risco, como desfazer e frases de exemplo (etapa 2);
-- consultas que sabe responder, com frases de exemplo e o modelo da resposta (etapa 2).
+- habilidades: o que sabe fazer ou responder, com frases de exemplo, parâmetros (texto, dia ou hora) e risco;
+- respostas para as situações dessas habilidades. O arquivo de fala do dono vale mais do que elas.
 
 **Eventos** (`POST /v1/events`, em lotes): identificador, tipo, momento e dados. O mesmo identificador enviado duas vezes conta uma vez só.
 
 **Medidas** (`POST /v1/measurements`, em lotes): nome, momento e valor.
 
-**Ações e consultas**: o `core` chama o serviço no endereço configurado no servidor. O endereço nunca vem do cadastro, para que um serviço não consiga desviar chamadas.
+**Habilidades** (`POST {endereço}/assistant/skills/{nome}`): o `core` manda o identificador do pedido, os valores, o dia de hoje e o fuso. O serviço devolve a situação e os valores da resposta e, se for o caso, itens, opções para escolher ou um pedido de confirmação. O mesmo identificador enviado duas vezes não faz a ação duas vezes. Para desfazer, `POST {endereço}/assistant/requests/{id}/undo`: quem guarda como voltar é o serviço.
+
+O `core` chama o serviço no endereço configurado no servidor. O endereço nunca vem do cadastro, para que um serviço não consiga desviar chamadas.
 
 Se o assistente estiver fora do ar, o serviço continua funcionando e reenvia depois. Nenhum login, tarefa ou comando espera por ele.
 
@@ -147,7 +149,7 @@ Um pedido pode juntar várias ações. Uma frase ensinada pode apontar para uma 
 
 ## Conversa
 
-Uma conversa só, guardada no servidor e vista em todos os lugares. A resposta chega aos poucos por uma conexão aberta (SSE).
+Uma conversa só, guardada no servidor e vista em todos os lugares. Cada mensagem recebe a resposta na mesma chamada. A conexão aberta (SSE) entra com os avisos, quando o assistente passa a falar primeiro.
 
 Estados: pronto, ouvindo, pensando, falando e esperando uma resposta. A esfera de pontos representa o estado pelo movimento e o serviço pela cor.
 
