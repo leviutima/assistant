@@ -73,6 +73,52 @@ describe('TalkStore', () => {
     expect(store.snapshot()).toEqual({ step: 'idle', problem: null });
   });
 
+  it('says it is recording only when the microphone is open', async () => {
+    const { store, device } = talk();
+    const open = deferred<void>();
+    device.record.mockReturnValue(open.promise);
+    const tapping = store.tap();
+    await flush();
+    expect(store.snapshot().step).toBe('opening');
+    open.resolve();
+    await tapping;
+    expect(store.snapshot().step).toBe('listening');
+  });
+
+  it('warns before sending and goes on when the person speaks again', async () => {
+    const { store, device, speakFor } = talk();
+    await store.tap();
+    speakFor(300, -55);
+    speakFor(1000, -10, 300);
+    speakFor(800, -55, 1300);
+    expect(store.snapshot().step).toBe('pausing');
+    expect(device.finish).not.toHaveBeenCalled();
+    speakFor(500, -10, 2100);
+    expect(store.snapshot().step).toBe('listening');
+    speakFor(800, -55, 2600);
+    await store.tap();
+    expect(device.finish).toHaveBeenCalledOnce();
+  });
+
+  it('gives up while the microphone opens without harming the next try', async () => {
+    const { store, device, say } = talk();
+    const first = deferred<void>();
+    device.record.mockReturnValueOnce(first.promise);
+    const opening = store.tap();
+    await flush();
+    await store.tap();
+    expect(store.snapshot()).toEqual({ step: 'idle', problem: null });
+    const again = store.tap();
+    await flush();
+    expect(device.record).toHaveBeenCalledOnce();
+    first.resolve();
+    await Promise.all([opening, again]);
+    expect(device.discard).toHaveBeenCalledOnce();
+    expect(device.record).toHaveBeenCalledTimes(2);
+    expect(store.snapshot().step).toBe('listening');
+    expect(say).not.toHaveBeenCalled();
+  });
+
   it('sends at once with a second tap', async () => {
     const { store, say, device } = talk();
     await store.tap();

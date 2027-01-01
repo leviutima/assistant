@@ -1,20 +1,13 @@
 import { useConversation } from '@/entities/conversation';
-import { CloseIcon, IconButton, MicIcon, SendIcon } from '@/shared/ui';
-import { talk, useTalk } from '../api/talk';
+import { IconButton, MicIcon } from '@/shared/ui';
+import { talk } from '../api/talk';
 
 export function MicButton() {
-  const { step } = useTalk();
   const { sending } = useConversation();
-  const [icon, label] =
-    step === 'listening'
-      ? ([SendIcon, 'Enviar o que falei'] as const)
-      : step === 'understanding'
-        ? ([CloseIcon, 'Cancelar'] as const)
-        : ([MicIcon, 'Falar com o Argos'] as const);
   return (
     <IconButton
-      icon={icon}
-      label={label}
+      icon={MicIcon}
+      label="Falar com o Argos"
       filled
       disabled={sending !== null}
       onPress={() => void talk.tap()}

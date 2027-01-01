@@ -16,7 +16,17 @@ import {
 import { AnswerActions } from '@/features/answer';
 import { UpdateNotice } from '@/features/app-update';
 import { AskBar } from '@/features/ask';
-import { isMuted, MicButton, talk, TalkAlert, useTalk } from '@/features/talk';
+import {
+  isHearing,
+  isMuted,
+  isRecording,
+  MicButton,
+  talk,
+  TalkAlert,
+  TalkBar,
+  TalkStatus,
+  useTalk,
+} from '@/features/talk';
 import {
   Alert,
   Button,
@@ -65,8 +75,17 @@ export function ConversationPage() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { loaded, messages, turn, pending, sending, failure, heard, aloud } =
-    useConversation();
+  const {
+    loaded,
+    messages,
+    turn,
+    pending,
+    sending,
+    failure,
+    heard,
+    aloud,
+    spoken: bySpeech,
+  } = useConversation();
   const { step, problem } = useTalk();
   const [openedAt, setOpenedAt] = useState(Date.now);
 
@@ -112,19 +131,29 @@ export function ConversationPage() {
   }, [aloud, heard, reply]);
 
   const thinking = sending !== null || step === 'understanding';
-  const quiet = !fresh && attempted === null;
+  const hearing = isHearing(step);
+  const recording = isRecording(step);
+  const quiet = !hearing && !fresh && attempted === null;
+  const request = attempted ?? said;
   const notice = quiet && loaded ? noticeOf(messages, openedAt) : null;
-  const mode: SphereMode =
-    step === 'listening'
-      ? 'listen'
-      : thinking
-        ? 'think'
-        : speaking || step === 'speaking'
-          ? 'speak'
-          : fresh && pending !== null
-            ? 'wait'
-            : 'idle';
-  const tone = toneOf(fresh ? latest.card.service : notice?.card.service);
+  const mode: SphereMode = recording
+    ? 'listen'
+    : thinking
+      ? 'think'
+      : speaking || step === 'speaking'
+        ? 'speak'
+        : fresh && pending !== null
+          ? 'wait'
+          : 'idle';
+  const tone = recording
+    ? theme.recording
+    : toneOf(fresh && !hearing ? latest.card.service : notice?.card.service);
+  const state =
+    step === 'opening'
+      ? 'Abrindo o microfone'
+      : step === 'understanding'
+        ? 'Entendendo'
+        : STATES[mode];
 
   return (
     <KeyboardAvoidingView
@@ -142,7 +171,7 @@ export function ConversationPage() {
         />
         <View style={styles.state} accessibilityLiveRegion="polite">
           <View style={[styles.light, { backgroundColor: tone }]} />
-          <Text tone="mutedForeground">{STATES[mode]}</Text>
+          <Text tone="mutedForeground">{state}</Text>
         </View>
         <IconButton
           icon={SettingsIcon}
@@ -152,14 +181,22 @@ export function ConversationPage() {
       </View>
       <LiveSphere mode={mode} tone={tone} style={styles.sphere} />
       <ScrollView
-        key={thinking ? 'thinking' : (latest?.id ?? 'empty')}
+        key={
+          hearing ? 'hearing' : thinking ? 'thinking' : (latest?.id ?? 'empty')
+        }
         keyboardShouldPersistTaps="handled"
         style={styles.words}
         contentContainerStyle={styles.wordsContent}
       >
-        {!quiet && (
+        {hearing && <TalkStatus />}
+        {!hearing && !quiet && (
           <Text tone="mutedForeground" style={styles.center}>
-            {attempted ?? said}
+            {bySpeech ? `Você disse: ${request}` : request}
+          </Text>
+        )}
+        {sending !== null && (
+          <Text style={[styles.reply, styles.center]}>
+            Pensando na resposta…
           </Text>
         )}
         {quiet && loaded && (
@@ -174,7 +211,7 @@ export function ConversationPage() {
             </Text>
           </>
         )}
-        {fresh && (
+        {fresh && !hearing && (
           <>
             <Text
               accessibilityLabel={reply}
@@ -191,7 +228,7 @@ export function ConversationPage() {
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         {!failure && <TalkAlert />}
-        {failure && (
+        {failure && !hearing && (
           <>
             <Alert
               tone="error"
@@ -213,7 +250,9 @@ export function ConversationPage() {
             </Button>
           </>
         )}
-        {fresh && !speaking && !failure && <AnswerActions message={latest} />}
+        {fresh && !hearing && !speaking && !failure && (
+          <AnswerActions message={latest} />
+        )}
         {quiet && <UpdateNotice />}
         {quiet && loaded && !failure && !problem && step === 'idle' && (
           <View style={styles.suggestions}>
@@ -228,7 +267,7 @@ export function ConversationPage() {
             ))}
           </View>
         )}
-        <AskBar whenEmpty={<MicButton />} />
+        {hearing ? <TalkBar /> : <AskBar whenEmpty={<MicButton />} />}
       </View>
     </KeyboardAvoidingView>
   );
