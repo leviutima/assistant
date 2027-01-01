@@ -97,6 +97,21 @@ describe('ConversationStore', () => {
     expect(store.snapshot().failure).toBeNull();
   });
 
+  it('remembers whether the request was spoken', async () => {
+    const store = create();
+    api.say.mockRejectedValueOnce(new UnreachableError());
+    await store.say('oi', true);
+    expect(store.snapshot().spoken).toBe(true);
+    api.say.mockResolvedValue(reply([message(1, 'owner'), message(2)], 'q1'));
+    await store.retry();
+    api.history.mockResolvedValue(reply([message(1, 'owner'), message(2)]));
+    await store.load();
+    expect(store.snapshot().spoken).toBe(true);
+    api.confirm.mockResolvedValue(reply([message(3)]));
+    await store.confirm('q1');
+    expect(store.snapshot().spoken).toBe(false);
+  });
+
   it('does not send two things at once', async () => {
     const store = create();
     api.confirm.mockResolvedValue(reply([message(1)]));
