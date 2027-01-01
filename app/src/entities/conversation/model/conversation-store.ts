@@ -36,6 +36,7 @@ export interface ConversationState {
   hasMore: boolean;
   heard: number;
   aloud: boolean;
+  spoken: boolean;
 }
 
 const EMPTY: ConversationState = {
@@ -49,6 +50,7 @@ const EMPTY: ConversationState = {
   hasMore: false,
   heard: 0,
   aloud: false,
+  spoken: false,
 };
 
 export class ConversationStore {
@@ -107,7 +109,9 @@ export class ConversationStore {
     }
     const id = this.createId();
     this.publish({ aloud });
-    return this.run(text.trim(), true, () => this.api.say(id, text.trim()));
+    return this.run(text.trim(), true, () => this.api.say(id, text.trim()), {
+      spoken: aloud,
+    });
   }
 
   choose(question: string, option: string, label: string): Promise<void> {
@@ -146,14 +150,18 @@ export class ConversationStore {
     text: string,
     visible: boolean,
     call: () => Promise<Reply>,
-    { replace = false } = {},
+    { replace = false, spoken = false } = {},
   ): Promise<void> {
     if (this.state.sending !== null) {
       return;
     }
     const { generation } = this;
-    this.again = () => this.run(text, visible, call, { replace });
-    this.publish({ sending: visible ? text : null, failure: null });
+    this.again = () => this.run(text, visible, call, { replace, spoken });
+    this.publish({
+      sending: visible ? text : null,
+      failure: null,
+      spoken: visible ? spoken : this.state.spoken,
+    });
     try {
       const { messages, state } = await call();
       if (generation !== this.generation) {

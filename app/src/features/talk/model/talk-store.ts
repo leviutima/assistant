@@ -20,17 +20,25 @@ export interface TalkServer {
 }
 
 export interface TalkState {
-  step: 'idle' | 'listening' | 'understanding' | 'speaking';
+  step:
+    'idle' | 'opening' | 'listening' | 'pausing' | 'understanding' | 'speaking';
   problem: TalkProblem | null;
 }
 
 const IDLE: TalkState = { step: 'idle', problem: null };
+
+export const isRecording = (step: TalkState['step']): boolean =>
+  step === 'listening' || step === 'pausing';
+
+export const isHearing = (step: TalkState['step']): boolean =>
+  step === 'opening' || step === 'understanding' || isRecording(step);
 
 export class TalkStore {
   private state = IDLE;
   private level = -1;
   private turn = 0;
   private asking = false;
+  private opened: Promise<void> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
   private readonly levelListeners = new Set<() => void>();
 
@@ -49,10 +57,11 @@ export class TalkStore {
     listenTo(this.levelListeners, listener);
 
   async tap(): Promise<void> {
-    if (this.state.step === 'listening') {
+    const { step } = this.state;
+    if (isRecording(step)) {
       return this.finish(this.turn);
     }
-    if (this.state.step === 'understanding') {
+    if (isHearing(step)) {
       return this.cancel();
     }
     await this.listen();
@@ -91,7 +100,7 @@ export class TalkStore {
     if (step === 'speaking') {
       this.device.silence();
     }
-    if (step === 'listening') {
+    if (isRecording(step)) {
       await this.device.discard();
     }
   }
@@ -112,7 +121,7 @@ export class TalkStore {
     if (this.state.step === 'speaking') {
       this.device.silence();
     }
-    const turn = this.start('listening');
+    const turn = this.start('opening');
     try {
       this.asking = true;
       const permission = await this.device
@@ -125,30 +134,55 @@ export class TalkStore {
         this.end(turn, permission);
         return;
       }
-      const ear = new EndOfSpeech();
-      await this.device.record((decibels, at) => {
-        if (turn !== this.turn || this.state.step !== 'listening') {
-          return;
-        }
-        this.setLevel(loudness(decibels));
-        const heard = ear.hear(decibels, at);
-        if (heard === 'done') {
-          void this.finish(turn);
-        } else if (heard === 'nothing') {
-          this.end(turn, 'nothing');
-          void this.device.discard();
-        }
-      });
+      await this.opened;
       if (turn !== this.turn) {
-        await this.device.discard();
+        return;
       }
+      const ear = new EndOfSpeech();
+      const opening = this.device.record((decibels, at) =>
+        this.hear(turn, ear, decibels, at),
+      );
+      this.opened = opening
+        .then(() => (turn === this.turn ? undefined : this.device.discard()))
+        .catch(() => undefined);
+      await opening;
+      if (turn === this.turn) {
+        this.publish({ step: 'listening', problem: null });
+      }
+      await this.opened;
     } catch (error) {
       this.end(turn, this.problemOf(error));
     }
   }
 
+  private hear(
+    turn: number,
+    ear: EndOfSpeech,
+    decibels: number,
+    at: number,
+  ): void {
+    if (turn !== this.turn || !isRecording(this.state.step)) {
+      return;
+    }
+    const heard = ear.hear(decibels, at);
+    if (heard === 'done') {
+      void this.finish(turn);
+      return;
+    }
+    if (heard === 'nothing') {
+      this.end(turn, 'nothing');
+      void this.device.discard();
+      return;
+    }
+    const step = heard === 'pausing' ? 'pausing' : 'listening';
+    if (step !== this.state.step) {
+      this.publish({ step, problem: null });
+    }
+    this.setLevel(loudness(decibels));
+  }
+
   private async finish(turn: number): Promise<void> {
-    if (turn !== this.turn || this.state.step !== 'listening') {
+    if (turn !== this.turn || !isRecording(this.state.step)) {
       return;
     }
     this.publish({ step: 'understanding', problem: null });
