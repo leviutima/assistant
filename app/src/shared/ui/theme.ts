@@ -7,6 +7,7 @@ export interface Theme {
   border: string;
   subtle: string;
   subtleHover: string;
+  recording: string;
 }
 
 const theme: Theme = {
@@ -18,6 +19,7 @@ const theme: Theme = {
   border: '#383838',
   subtle: '#232322',
   subtleHover: '#2d2d2d',
+  recording: '#f2665f',
 };
 
 const TONES: Record<string, string> = {

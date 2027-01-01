@@ -46,6 +46,35 @@ describe('EndOfSpeech', () => {
     expect(listen([-160, 9000])).toEqual({ heard: 'nothing', at: 6000 });
   });
 
+  it('ends on time with taps and clicks around', () => {
+    const clicks = Array.from({ length: 30 }, (_, index): [number, number] => [
+      index % 2 ? -12 : -50,
+      index % 2 ? 100 : 500,
+    ]);
+    expect(listen([-50, 400], [-15, 1500], ...clicks)).toEqual({
+      heard: 'done',
+      at: 3200,
+    });
+  });
+
+  it('hears the voice over a loud fan', () => {
+    expect(listen([-24, 400], [-14, 1500], [-24, 3000])).toEqual({
+      heard: 'done',
+      at: 3200,
+    });
+  });
+
+  it('tells a short pause before the end', () => {
+    const ear = new EndOfSpeech();
+    const levels = [-55, -55, -55, -20, -20, -20, -20, -55, -55, -55, -55, -55];
+    const heard = levels.map((db, index) => ear.hear(db, (index + 1) * 100));
+    expect(heard.at(-1)).toBe('speaking');
+    expect(ear.hear(-55, 1300)).toBe('pausing');
+    ear.hear(-20, 1400);
+    ear.hear(-20, 1500);
+    expect(ear.hear(-20, 1600)).toBe('speaking');
+  });
+
   it('ignores a knock', () => {
     expect(listen([-55, 1000], [-10, 100], [-55, 9000]).heard).toBe('nothing');
   });
