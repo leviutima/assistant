@@ -181,7 +181,9 @@ Sempre dá para escrever em vez de falar, e tudo o que é falado também aparece
 
 **Ouvir.** O dono toca no microfone e fala. O áudio vai ao servidor, vira texto e é apagado em seguida. Não há escuta contínua nem palavra de ativação na primeira versão.
 
-A gravação termina sozinha após uma pausa, ou com um segundo toque. O limite é de 20 segundos.
+**O que a tela mostra ao ouvir.** Cada momento tem um nome na tela: abrindo o microfone, estou ouvindo, enviando, áudio enviado e pensando na resposta. O ponto vermelho, o tempo e as ondas só aparecem com o microfone já aberto. O pedido falado aparece como "Você disse", para o dono conferir o que foi entendido. Dá para cancelar em qualquer momento até o pedido ser entendido.
+
+**Fim da fala.** O envio acontece sozinho após 1,3 segundo de silêncio, ou no botão Enviar. O limite é de 20 segundos. Aos 0,6 segundo a tela avisa que vai enviar, e falar de novo continua a gravação. O Android informa o pico de cada medição, então só conta como voz o som que dura três medições seguidas: teclas, cliques e batidas não adiam o envio. O ruído do ambiente é o nível que 10% das medições recentes não passam.
 
 **Falar.** O assistente tem voz própria, gerada no servidor pelo Piper com a voz brasileira Faber. O volume do áudio move a esfera. Ele responde em voz alta quando o pedido foi falado, e só por escrito quando foi digitado. A fala pode ser desligada e para quando o dono toca no microfone.
 
