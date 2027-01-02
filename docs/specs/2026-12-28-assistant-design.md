@@ -119,6 +119,7 @@ Procura duas coisas: um evento que se repete perto da mesma hora e um evento que
 5. A escolha vira um exemplo novo.
 6. Para ação, a certeza precisa ser alta. Para só responder, basta a opção estar bem à frente das outras.
 7. Se a palavra principal foi trocada por uma desconhecida, não é a mesma pergunta: "o que é bitcoin" não recebe a resposta de outro assunto.
+8. Em uma frase longa, o assunto aparece pelas palavras que só ele tem. Com duas ou mais, ele responde. Com uma, pergunta se é aquilo, e a escolha vira um exemplo novo.
 
 ### Arquivo de fala
 
