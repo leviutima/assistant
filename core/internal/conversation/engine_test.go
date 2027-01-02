@@ -101,7 +101,23 @@ type world struct {
 	watcher  *notices.Watcher
 }
 
+const topics = `## Entender
+
+### saber_portao
+- o que é o portão
+- para que serve o portão
+
+## Responder
+
+### saber_portao
+- É a entrada da casa.
+`
+
 func newWorld(t *testing.T) *world {
+	return newWorldThatKnows(t, speech.Guide{})
+}
+
+func newWorldThatKnows(t *testing.T, guide speech.Guide) *world {
 	pool := postgrestest.Open(t)
 	w := &world{t: t, services: &fakeServices{}, history: postgres.NewHistory(pool), pool: pool, now: time.Date(2026, 12, 28, 18, 0, 0, 0, time.UTC)}
 	w.services.answers = map[string]func(actions.Call) (actions.Result, error){
@@ -128,7 +144,7 @@ func newWorld(t *testing.T) *world {
 			t.Fatal(err)
 		}
 	}
-	voice, err := speech.NewVoice(speech.Guide{})
+	voice, err := speech.NewVoice(guide)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -460,6 +476,45 @@ func TestTalksAboutTheNotices(t *testing.T) {
 			t.Errorf("%q: got %d items", text, len(reply.Card.Items))
 		}
 	}
+}
+
+func TestAnswersAboutTheTopicsOfTheOwner(t *testing.T) {
+	guide, err := speech.Parse(topics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWorldThatKnows(t, guide)
+	for _, text := range []string{"o que é o portão?", "pra que serve o portão", "me explica o que é o portão"} {
+		w.expect(w.say(text), "É a entrada da casa.")
+	}
+	for _, text := range []string{"o que é fotossíntese?", "para que serve o limão"} {
+		reply := last(w.say(text))
+		if reply.Situation == "saber_portao" {
+			t.Errorf("%q was answered with %q", text, reply.Text)
+		}
+		if question := reply.Card.Question; question != nil && strings.Contains(question.Options[0].Label, "portão") {
+			t.Errorf("%q offered %q", text, question.Options[0].Label)
+		}
+	}
+	w.called()
+}
+
+func TestOnlyTellsWithoutBeingSure(t *testing.T) {
+	w := newWorld(t)
+	w.say("me fala como está meu dia mano, na moral")
+	w.called("day.show")
+	if reply := last(w.say("desliga logo esse computador velho")); reply.Card.Confirmation != nil {
+		t.Errorf("a risky action needs a clear phrase, got %q", reply.Text)
+	}
+	if reply := last(w.say("quem é o presidente")); reply.Situation == "quem_eu_sou" {
+		t.Errorf("got %q", reply.Text)
+	}
+}
+
+func TestTellsTheTimeAndTheDay(t *testing.T) {
+	w := newWorld(t)
+	w.expect(w.say("que horas são?"), "No meu relógio, 15:00.")
+	w.expect(w.say("que dia é hoje?"), "Hoje é segunda-feira, 28 de dezembro de 2026.")
 }
 
 func TestSaysWhatItCannotDoYet(t *testing.T) {

@@ -15,8 +15,10 @@ import (
 )
 
 const (
-	partCertain = 0.9
-	maxParts    = 4
+	partCertain   = 0.9
+	maxParts      = 4
+	safeCertain   = 0.56
+	safeAdvantage = 0.12
 )
 
 var ordinals = map[string]int{
@@ -37,6 +39,7 @@ type knowledge struct {
 	answers map[string][]string
 	titles  map[string]string
 	events  map[string]string
+	voice   *speech.Voice
 	matcher *phrases.Matcher
 }
 
@@ -49,7 +52,7 @@ func (e *Engine) learnFrom(ctx context.Context, now time.Time) (*knowledge, erro
 	if err != nil {
 		return nil, err
 	}
-	know := &knowledge{skills: map[string]known{}, answers: map[string][]string{}, titles: map[string]string{}, events: map[string]string{}}
+	know := &knowledge{skills: map[string]known{}, answers: map[string][]string{}, titles: map[string]string{}, events: map[string]string{}, voice: e.voice}
 	for _, service := range registered {
 		know.titles[service.Name] = service.Definition.Title
 		for _, event := range service.Definition.Events {
@@ -68,16 +71,16 @@ func (e *Engine) learnFrom(ctx context.Context, now time.Time) (*knowledge, erro
 			}
 		}
 	}
-	know.matcher = phrases.New(know.examples(learned, e.voice), e.voice.Abbreviations, func(request, slot, text string) bool {
+	know.matcher = phrases.New(know.examples(learned), e.voice.Abbreviations, func(request, slot, text string) bool {
 		return know.accepts(request, slot, text, now)
 	})
 	return know, nil
 }
 
-func (k *knowledge) examples(learned []LearnedPhrase, voice *speech.Voice) []phrases.Example {
+func (k *knowledge) examples(learned []LearnedPhrase) []phrases.Example {
 	var examples []phrases.Example
 	add := func(request, phrase string) {
-		if _, skill := k.skills[request]; skill || builtin[request] {
+		if _, skill := k.skills[request]; skill || k.talks(request) {
 			examples = append(examples, phrases.Example{Request: request, Phrase: phrase})
 		}
 	}
@@ -96,14 +99,36 @@ func (k *knowledge) examples(learned []LearnedPhrase, voice *speech.Voice) []phr
 	for _, item := range learned {
 		add(item.Request, item.Phrase)
 	}
-	addAll(voice.OwnRequests())
+	addAll(k.voice.OwnRequests())
 	for _, request := range k.order {
 		for _, phrase := range k.skills[request].skill.Phrases {
 			add(request, phrase)
 		}
 	}
-	addAll(voice.StandardRequests())
+	addAll(k.voice.StandardRequests())
 	return examples
+}
+
+func (k *knowledge) talks(request string) bool {
+	_, topic := k.voice.Topic(request)
+	return topic || builtin[request]
+}
+
+func (k *knowledge) clear(matches []phrases.Match) bool {
+	if phrases.Clear(matches) {
+		return true
+	}
+	if len(matches) == 0 || !k.onlyTells(matches[0].Request) || matches[0].Score < safeCertain || matches[0].Swapped {
+		return false
+	}
+	return len(matches) == 1 || matches[0].Score-matches[1].Score >= safeAdvantage
+}
+
+func (k *knowledge) onlyTells(request string) bool {
+	if found, isSkill := k.skills[request]; isSkill {
+		return found.skill.Risk == services.RiskRead
+	}
+	return k.talks(request) && !changes[request]
 }
 
 func (k *knowledge) accepts(request, slot, text string, now time.Time) bool {
@@ -202,7 +227,10 @@ func generalize(said string, match phrases.Match, skill services.Skill) string {
 }
 
 func (k *knowledge) understand(text string) [][]phrases.Match {
-	whole := k.matcher.Find(text)
+	whole := slices.DeleteFunc(k.matcher.Find(text), func(match phrases.Match) bool {
+		_, topic := k.voice.Topic(match.Request)
+		return topic && match.Swapped
+	})
 	for _, separator := range []string{" e depois ", " depois ", " e ", ", "} {
 		pieces := strings.Split(text, separator)
 		if len(pieces) < 2 || len(pieces) > maxParts {
@@ -231,6 +259,9 @@ func (k *knowledge) understand(text string) [][]phrases.Match {
 func (k *knowledge) label(match phrases.Match) (string, bool) {
 	found, isSkill := k.skills[match.Request]
 	if !isSkill {
+		if question, topic := k.voice.Topic(match.Request); topic {
+			return capital(question), true
+		}
 		title, listed := builtinTitles[match.Request]
 		return title, listed
 	}

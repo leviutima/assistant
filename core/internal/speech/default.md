@@ -231,6 +231,18 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 - me fala sobre mim
 - quem sou eu
 
+### que_horas_sao
+- que horas são
+- que hora é
+- me diz as horas
+- tem horas aí
+
+### que_dia_e_hoje
+- que dia é hoje
+- qual a data de hoje
+- hoje é que dia
+- qual é o dia de hoje
+
 ### quem_e_voce
 - quem é você
 - qual é o seu nome
@@ -242,6 +254,12 @@ Ponto de partida do assistente. O arquivo pessoal do dono completa os pedidos e 
 ### saudacao
 - Oi! O que vamos resolver?
 - Olá! Do que você precisa?
+
+### hora_certa
+- No meu relógio, {agora}.
+
+### dia_certo
+- Hoje é {data}.
 
 ### o_que_sei_de_voce
 - Ainda sei pouco. Junto o que passa pelos seus serviços desde {desde}, mas ainda não entendo os seus costumes.
