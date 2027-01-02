@@ -31,6 +31,13 @@ func NewVoice(own Guide) (*Voice, error) {
 func (v *Voice) OwnRequests() map[string][]string      { return v.own.Requests }
 func (v *Voice) StandardRequests() map[string][]string { return v.standard.Requests }
 
+func (v *Voice) Topic(request string) (string, bool) {
+	if !IsTopic(request) || len(v.own.Requests[request]) == 0 {
+		return "", false
+	}
+	return v.own.Requests[request][0], true
+}
+
 func (v *Voice) Say(situation string, values map[string]string, previous []string, extra ...string) (string, bool) {
 	for _, answers := range [][]string{v.own.Answers[situation], extra, v.standard.Answers[situation]} {
 		var ready []string

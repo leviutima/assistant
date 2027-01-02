@@ -35,6 +35,12 @@ var builtin = map[string]bool{
 	"o_que_sabe_de_mim": true,
 	"o_que_avisa":       true, "avisos_recentes": true, requestNormal: true,
 	"temperatura_servidor": true, "bateria_servidor": true, "despedida": true, "ainda_nao_sei": true,
+	"que_horas_sao": true, "que_dia_e_hoje": true,
+}
+
+var changes = map[string]bool{
+	requestApprove: true, requestRefuse: true, requestStop: true, requestChoose: true, requestNormal: true,
+	"desfazer": true, "esquecer": true, "avisar_quando": true,
 }
 
 var builtinTitles = map[string]string{
@@ -44,6 +50,7 @@ var builtinTitles = map[string]string{
 	"o_que_avisa":       "Contar o que eu aviso", "avisos_recentes": "Ver os últimos avisos", requestNormal: "Tratar o último aviso como normal",
 	"temperatura_servidor": "Ver a temperatura do servidor", "bateria_servidor": "Ver a bateria do servidor",
 	"onde_paramos": "Lembrar o último pedido", "quem_e_voce": "Dizer quem eu sou",
+	"que_horas_sao": "Dizer as horas", "que_dia_e_hoje": "Dizer que dia é hoje",
 }
 
 func (t *turn) converse(ctx context.Context, match phrases.Match) error {
@@ -55,7 +62,14 @@ func (t *turn) converse(ctx context.Context, match phrases.Match) error {
 	if situation, found := simple[match.Request]; found {
 		return t.say(ctx, situation, nil, Card{})
 	}
+	if _, topic := t.know.voice.Topic(match.Request); topic {
+		return t.say(ctx, match.Request, nil, Card{})
+	}
 	switch match.Request {
+	case "que_horas_sao":
+		return t.say(ctx, "hora_certa", map[string]string{"agora": when.Hour(t.now, t.now)}, Card{})
+	case "que_dia_e_hoje":
+		return t.say(ctx, "dia_certo", map[string]string{"data": when.DayOf(t.now).Full()}, Card{})
 	case "desfazer":
 		return t.undoLast(ctx)
 	case "por_que", "onde_paramos":
@@ -170,6 +184,9 @@ func (t *turn) forgetLast(ctx context.Context) error {
 func (k *knowledge) titleOf(request string) string {
 	if found, isSkill := k.skills[request]; isSkill {
 		return found.skill.Title
+	}
+	if question, topic := k.voice.Topic(request); topic {
+		return capital(question)
 	}
 	return builtinTitles[request]
 }
