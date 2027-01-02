@@ -64,6 +64,10 @@ func (d Day) Describe(today Day) string {
 	return text
 }
 
+func (d Day) Full() string {
+	return fmt.Sprintf("%s, %d de %s de %d", weekdayNames[d.midnight.Weekday()], d.midnight.Day(), monthNames[d.midnight.Month()-1], d.midnight.Year())
+}
+
 func Moment(moment, now time.Time) string {
 	moment = moment.In(now.Location())
 	return fmt.Sprintf("%s às %s", DayOf(moment).Describe(DayOf(now)), moment.Format("15:04"))
