@@ -185,6 +185,9 @@ func (k *knowledge) titleOf(request string) string {
 	if found, isSkill := k.skills[request]; isSkill {
 		return found.skill.Title
 	}
+	if question, topic := k.voice.Topic(request); topic {
+		return capital(question)
+	}
 	return builtinTitles[request]
 }
 

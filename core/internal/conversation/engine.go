@@ -255,7 +255,7 @@ func (t *turn) hear(ctx context.Context, text string) error {
 
 func (t *turn) followUp(ctx context.Context, pending Pending, parts [][]phrases.Match, text string) (bool, error) {
 	matches := parts[0]
-	clear := phrases.Clear(matches)
+	clear := phrases.Clear(matches) && !matches[0].Guess
 	request := ""
 	if clear {
 		request = matches[0].Request

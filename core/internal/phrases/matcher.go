@@ -40,6 +40,7 @@ type Match struct {
 	Score   float64
 	Slots   map[string]string
 	Swapped bool
+	Guess   bool
 }
 
 type pattern struct {

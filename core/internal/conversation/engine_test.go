@@ -499,6 +499,22 @@ func TestAnswersAboutTheTopicsOfTheOwner(t *testing.T) {
 	w.called()
 }
 
+func TestAsksAboutTheTopicAndLearnsTheAnswer(t *testing.T) {
+	guide, err := speech.Parse(topics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWorldThatKnows(t, guide)
+	said := "ontem a chuva forte derrubou metade do portão"
+	question := last(w.say(said)).Card.Question
+	if question == nil || question.Options[0].Label != "O que é o portão" {
+		t.Fatalf("got %+v", question)
+	}
+	w.expect(w.checked(w.engine.Choose(context.Background(), question.ID, question.Options[0].ID)), "É a entrada da casa.")
+	w.expect(w.say(said), "É a entrada da casa.")
+	w.called()
+}
+
 func TestOnlyTellsWithoutBeingSure(t *testing.T) {
 	w := newWorld(t)
 	w.say("me fala como está meu dia mano, na moral")
