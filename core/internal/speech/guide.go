@@ -22,6 +22,8 @@ const (
 	sectionRequests      = "Entender"
 	sectionAnswers       = "Responder"
 	sectionSounds        = "Pronúncias"
+
+	topicPrefix = "saber_"
 )
 
 var (
@@ -136,8 +138,31 @@ func (g Guide) check() []error {
 			}
 		}
 	}
+	return append(problems, g.checkTopics()...)
+}
+
+func (g Guide) checkTopics() []error {
+	var problems []error
+	for _, name := range sortedNames(g.Requests) {
+		if IsTopic(name) && len(g.Answers[name]) == 0 {
+			problems = append(problems, fmt.Errorf("%s needs an answer with the same name", name))
+		}
+	}
+	for _, name := range sortedNames(g.Answers) {
+		if !IsTopic(name) {
+			continue
+		}
+		if len(g.Requests[name]) == 0 {
+			problems = append(problems, fmt.Errorf("%s needs a question with the same name", name))
+		}
+		if slices.ContainsFunc(append(slices.Clone(g.Requests[name]), g.Answers[name]...), placeholder.MatchString) {
+			problems = append(problems, fmt.Errorf("%s cannot have slots", name))
+		}
+	}
 	return problems
 }
+
+func IsTopic(request string) bool { return strings.HasPrefix(request, topicPrefix) }
 
 func (g Guide) Phrases() int    { return total(g.Requests) }
 func (g Guide) Variations() int { return total(g.Answers) }
