@@ -164,3 +164,7 @@ O endereço fica na configuração, e não no cadastro, para que um serviço nã
 O nome é Argos. Os identificadores técnicos, como o repositório e os clients, continuam como `assistant`.
 
 As mudanças seguem o caminho `feature → develop → staging → main`, sempre por pull request.
+
+## Licença
+
+O Argos usa a [licença MIT](LICENSE). A exceção é a pasta `speaker`, que usa a [GPL-3.0-or-later](speaker/LICENSE) porque importa o Piper.
