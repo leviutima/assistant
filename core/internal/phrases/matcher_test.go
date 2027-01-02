@@ -68,6 +68,16 @@ func TestKeepsTheTextOfTheSlots(t *testing.T) {
 	}
 }
 
+func TestNoticesWhenTheMainWordWasSwapped(t *testing.T) {
+	known := New([]Example{{Request: "portao", Phrase: "para que serve o portão"}, {Request: "dia", Phrase: "como está meu dia"}}, nil, nil)
+	for text, swapped := range map[string]bool{"para que serve o limão": true, "para que serve esse portão": false, "serve o portão": false} {
+		found := known.Find(text)
+		if len(found) == 0 || found[0].Request != "portao" || found[0].Swapped != swapped {
+			t.Errorf("%q: got %+v", text, found)
+		}
+	}
+}
+
 func TestIgnoresEmptyAndVeryLongTexts(t *testing.T) {
 	known := matcher(t)
 	for _, text := range []string{"", "?!", strings.Repeat("liga o computador ", 40)} {

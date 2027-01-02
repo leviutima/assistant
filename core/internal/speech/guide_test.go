@@ -61,6 +61,32 @@ func TestPointsAtWhatIsWrong(t *testing.T) {
 	}
 }
 
+func TestATopicHasAQuestionAndAnAnswer(t *testing.T) {
+	topic := strings.Replace(example, "## Responder\n", "### saber_gato\n- o que é o gato\n\n## Responder\n\n### saber_gato\n- É o bicho da casa.\n", 1)
+	guide, err := Parse(topic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := voice(t, guide)
+	if question, found := known.Topic("saber_gato"); !found || question != "o que é o gato" {
+		t.Errorf("got %q", question)
+	}
+	for _, other := range []string{"saber_cachorro", "aprovar"} {
+		if _, found := known.Topic(other); found {
+			t.Errorf("%s is not a topic", other)
+		}
+	}
+	for want, change := range map[string][2]string{
+		"needs an answer":   {"### saber_gato\n- É o bicho da casa.\n", ""},
+		"needs a question":  {"### saber_gato\n- o que é o gato\n", ""},
+		"cannot have slots": {"É o bicho da casa", "É o {bicho}"},
+	} {
+		if _, err := Parse(strings.Replace(topic, change[0], change[1], 1)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("got %v, want an error with %q", err, want)
+		}
+	}
+}
+
 func TestSimplifiesAPhrase(t *testing.T) {
 	abbreviations := map[string]string{"vc": "você", "mt": "muito"}
 	for text, want := range map[string]string{
