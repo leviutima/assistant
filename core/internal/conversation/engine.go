@@ -255,7 +255,7 @@ func (t *turn) hear(ctx context.Context, text string) error {
 
 func (t *turn) followUp(ctx context.Context, pending Pending, parts [][]phrases.Match, text string) (bool, error) {
 	matches := parts[0]
-	clear := phrases.Clear(matches)
+	clear := phrases.Clear(matches) && !matches[0].Guess
 	request := ""
 	if clear {
 		request = matches[0].Request
@@ -322,17 +322,17 @@ func pickOption(pending Pending, matches []phrases.Match, text string) *PendingO
 }
 
 func (t *turn) follow(ctx context.Context, matches []phrases.Match, text string) error {
-	if !phrases.Clear(matches) {
+	if !t.know.clear(matches) {
 		return t.askMeaning(ctx, matches, text)
 	}
 	if err := t.store.DropPending(ctx); err != nil {
 		return err
 	}
-	if builtin[matches[0].Request] {
+	if t.know.talks(matches[0].Request) {
 		return t.converse(ctx, matches[0])
 	}
 	order := t.know.orderFor(matches[0], text, t.now)
-	if len(matches) > 1 && len(matches[1].Slots) > 0 && !builtin[matches[1].Request] {
+	if len(matches) > 1 && len(matches[1].Slots) > 0 && !t.know.talks(matches[1].Request) {
 		other := t.know.orderFor(matches[1], text, t.now)
 		return t.carryOut(ctx, order, other)
 	}
@@ -383,7 +383,7 @@ func (t *turn) chosen(ctx context.Context, option PendingOption) error {
 			return err
 		}
 	}
-	if builtin[order.Request] {
+	if t.know.talks(order.Request) {
 		return t.converse(ctx, phrases.Match{Request: order.Request, Slots: order.Values})
 	}
 	return t.carryOut(ctx, order)

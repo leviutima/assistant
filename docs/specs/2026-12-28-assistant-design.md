@@ -117,6 +117,9 @@ Procura duas coisas: um evento que se repete perto da mesma hora e um evento que
 3. Datas, horas, números e nomes de itens são lidos por regras.
 4. Se a melhor opção for fraca, ou se duas empatarem, ele pergunta e mostra as opções.
 5. A escolha vira um exemplo novo.
+6. Para ação, a certeza precisa ser alta. Para só responder, basta a opção estar bem à frente das outras.
+7. Se a palavra principal foi trocada por uma desconhecida, não é a mesma pergunta: "o que é bitcoin" não recebe a resposta de outro assunto.
+8. Em uma frase longa, o assunto aparece pelas palavras que só ele tem. Com duas ou mais, ele responde. Com uma, pergunta se é aquilo, e a escolha vira um exemplo novo.
 
 ### Arquivo de fala
 
@@ -124,6 +127,7 @@ Um arquivo em Markdown dá ao assistente o ponto de partida da conversa: regras 
 
 - É pessoal, fica só no servidor e no computador do dono e nunca entra no repositório. O repositório tem um modelo neutro.
 - O comando `assistant speech <arquivo>` aponta frases repetidas em pedidos diferentes, respostas com lacunas diferentes e nomes inválidos.
+- Um nome que começa com `saber_` é um assunto: perguntas em "Entender" e a resposta, com o mesmo nome, em "Responder". É assim que ele explica os projetos e o que o dono quiser, sem inventar.
 - O que o assistente aprende depois fica no banco e vale mais do que o arquivo.
 - As frases de exemplo dos serviços e as do arquivo formam o conhecimento inicial.
 

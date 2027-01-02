@@ -18,6 +18,8 @@ const (
 	captureCost   = 0.3
 	literalScore  = 0.85
 	longestSlot   = 24
+	longWord      = 4
+	rareWeight    = 3.9
 )
 
 var fillers = map[string]bool{
@@ -37,6 +39,8 @@ type Match struct {
 	Phrase  string
 	Score   float64
 	Slots   map[string]string
+	Swapped bool
+	Guess   bool
 }
 
 type pattern struct {
@@ -193,14 +197,31 @@ func (m *Matcher) align(candidate pattern, text string, tokens []speech.Token) (
 	}
 	match := Match{Request: candidate.example.Request, Phrase: candidate.example.Phrase, Slots: map[string]string{}}
 	match.Score = 1 - start.cost/(candidate.weight+start.covered)
+	missing, strange := false, false
 	for row, column := 0, 0; row != rows-1 || column != columns-1; {
 		current := at(row, column)
 		if current.taken > 0 {
 			match.Slots[candidate.slots[row]] = span(text, tokens[column:column+current.taken])
 		}
+		switch next := current.next; {
+		case next[1] == column:
+			missing = missing || m.tells(candidate.words[row])
+		case next[0] == row:
+			strange = strange || m.unknown(tokens[column].Word)
+		}
 		row, column = current.next[0], current.next[1]
 	}
+	match.Swapped = missing && strange
 	return match, true
+}
+
+func (m *Matcher) tells(word string) bool {
+	return !fillers[word] && (len(word) >= longWord || m.weights[word] >= rareWeight)
+}
+
+func (m *Matcher) unknown(word string) bool {
+	_, known := m.weights[word]
+	return !known && !fillers[word]
 }
 
 func (m *Matcher) weigh(word string) float64 {
